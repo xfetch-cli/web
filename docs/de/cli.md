@@ -26,6 +26,7 @@ Ohne Kommando rendert xfetch den Fetch. Globale Optionen dürfen vor oder nach d
 | `--modules <LIST>` / `--only <LIST>` | Gerenderte Modulliste überschreiben |
 | `--color <MODE>` | `auto`, `always` oder `never` |
 | `--no-color` | Wie `--color never` |
+| `--tui` | Interaktiven Konfigurationseditor öffnen (nur TTY) |
 | `--offline` | Netzwerk deaktivieren (öffentliche IP, Kataloge, Updates, Remote-Addon-Installationen) |
 | `--no-cache` | Paket- und Public-IP-Cache für diesen Lauf umgehen |
 | `--quiet` | Informative Ausgabe unterdrücken |
@@ -40,6 +41,12 @@ Ohne Kommando rendert xfetch den Fetch. Globale Optionen dürfen vor oder nach d
 | `--daemon` / `--daemon-stop` | Animierten Logo-Daemon starten oder stoppen |
 | `--no-daemon-live` / `--daemon-live-stop` / `--daemon-live-reload` | Live-Statistik-Daemon steuern |
 | `-h, --help`, `-V, --version` | Hilfe und Version |
+
+## Interaktive TUI
+
+`xfetch --tui` öffnet einen Vollbild-Editor: oben die Vorschau des konfigurierten Fetch, unten die Bearbeitung. Steuerung: `↑/↓` bewegen, `←/→`/`space` ändern, `enter` öffnen/bearbeiten, `h` Share-Ausschlüsse umschalten, `s` speichern, `r` neu erfassen, `esc` zurück, `q` beenden.
+
+Bearbeitbar: Layout, Theme, `show_keys`, `show_colors`, Modulsichtbarkeit, `share_hide`, Plugin-/Effect-/Extension-Aktivierung, Labels/Icons/Colors/Formats pro Modul und Extension-Ressourcen. Die Vorschau rendert nur den Core und ein explizit konfiguriertes Logo; Plugins, Provider, Effekte und Animationen werden dort nicht ausgeführt.
 
 ## Ausgabemodi
 

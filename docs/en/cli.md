@@ -26,6 +26,7 @@ With no command, xfetch renders the fetch. Global options may appear before or a
 | `--modules <LIST>` / `--only <LIST>` | Override the rendered module list |
 | `--color <MODE>` | `auto`, `always` or `never` |
 | `--no-color` | Same as `--color never` |
+| `--tui` | Open the interactive configuration editor (TTY only) |
 | `--offline` | Disable network access (public IP, catalogs, updates, remote addon installs) |
 | `--no-cache` | Bypass the package and public-IP cache for this run |
 | `--quiet` | Suppress informational output |
@@ -40,6 +41,12 @@ With no command, xfetch renders the fetch. Global options may appear before or a
 | `--daemon` / `--daemon-stop` | Start or stop the animated logo daemon |
 | `--no-daemon-live` / `--daemon-live-stop` / `--daemon-live-reload` | Control the live stats daemon |
 | `-h, --help`, `-V, --version` | Help and version |
+
+## Interactive TUI
+
+`xfetch --tui` opens a full-screen editor: the top pane previews the configured fetch, the bottom pane edits it. Controls: `↑/↓` move, `←/→`/`space` change, `enter` open/edit, `h` toggle share exclusions, `s` save, `r` refresh, `esc` back, `q` quit.
+
+Editable: layout, theme, `show_keys`, `show_colors`, module visibility, `share_hide`, plugin/effect/extension activation, per-module labels/icons/colors/formats and extension resources. The preview renders core modules and an explicitly configured logo only; plugins, providers, effects and animations are not executed there.
 
 ## Output Modes
 

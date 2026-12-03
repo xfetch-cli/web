@@ -1,5 +1,11 @@
 # Anderungsprotokoll
 
+## Unreleased · v1.0.5
+
+- **TUI:** `xfetch --tui` mit Live-Vorschau, Bearbeitung von Themes/Layouts/Modulen/Share, Addon-Aktivierung, Labels/Icons/Colors/Formats pro Modul und Bearbeitung von Extension-Ressourcen.
+- **Admin-API:** Plugins, Effects und Commands beantworten `describe`; Config-Provider stellen editierbare Ressourcen bereit (`describe`/`apply`). Die TUI nutzt die Extension-Resource-API zur isolierten Bearbeitung von Sub-Configs.
+- **Sicherheit und Robustheit:** eingeschränkte Restores, validierte Themes, SHA-256-Pflicht für Wasm-Downloads, HTTPS-Kataloge, cosign-Prüfung wenn verfügbar, atomarer/lokaler Cache und sicherere Daemon-PIDs.
+
 ## v1.0.4 · Layout-Fix für breite Zeichen · 2026-11-07
 
 - Die Layouts klassische Box, Section-Box und Side-Block messen die sichtbare Terminalbreite jetzt mit `console::measure_text_width` statt Unicode-Skalarwerte zu zählen. CJK- und Emoji-Werte (zum Beispiel aus `banner-text`) halten die rechten Ränder ohne unsichtbares Padding bündig.
