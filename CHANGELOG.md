@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — TUI and admin API docs
+
+- Synced the CLI reference in English, Spanish and German with `xfetch --tui`.
+- Added v1.0.5 changelog entries for the TUI, admin API and reliability work.
+- Expanded `.gitignore` for Next.js/build residue and documented the dev-branch PR workflow.
+
 ## 2026-11-07 — 3D landing visuals and v1.0.4 docs
 
 - Rebuilt the hero as an interactive 3D keyboard: a procedural mechanical keyboard on a lit desk, a holographic terminal rendered to a canvas texture, keys that depress and glow on hover, and the typed characters appearing on the terminal screen in real time. The old DOM terminal is kept only as the no-WebGL fallback.

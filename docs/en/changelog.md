@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · v1.0.5
+
+- **TUI:** added `xfetch --tui` with live preview, themes/layouts/modules/share editing, addon activation, per-module labels/icons/colors/formats and extension resource editing.
+- **Admin API:** plugins, effects and commands answer `describe`; config providers expose editable resources (`describe`/`apply`). The TUI uses the extension resource API to edit sub-configs in isolation.
+- **Security and reliability:** confined restores, validated themes, SHA-256-required wasm downloads, HTTPS catalogs, cosign verification when available, atomic/locked cache and safer daemon PID checks.
+
 ## v1.0.4 · Wide-character layout fix · 2026-11-07
 
 - The classic box, section-box and side-block layouts now measure visible terminal width with `console::measure_text_width` instead of counting Unicode scalar values. CJK and emoji values (for example from `banner-text`) keep right borders aligned without invisible padding.

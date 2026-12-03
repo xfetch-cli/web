@@ -1,5 +1,11 @@
 # Registro de Cambios
 
+## Unreleased · v1.0.5
+
+- **TUI:** añadido `xfetch --tui` con preview en vivo, edición de temas/layouts/módulos/share, activación de addons, labels/icons/colors/formats por módulo y edición de recursos de extensiones.
+- **API de administración:** plugins, effects y commands responden a `describe`; los config providers exponen recursos editables (`describe`/`apply`). La TUI usa la API de recursos para editar sub-configs de forma aislada.
+- **Seguridad y robustez:** restores confinados, temas validados, descargas wasm con SHA-256, catálogos HTTPS, verificación cosign cuando existe, caché atómica con lock y PID de daemon más seguros.
+
 ## v1.0.4 · Corrección de layouts con caracteres anchos · 2026-11-07
 
 - Los layouts clásico con recuadro, section-box y side-block ahora miden el ancho visible en terminal con `console::measure_text_width` en lugar de contar valores escalares Unicode. Los valores CJK y emojis (por ejemplo de `banner-text`) mantienen alineados los bordes derechos sin relleno invisible.
