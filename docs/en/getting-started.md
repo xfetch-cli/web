@@ -4,6 +4,8 @@ xfetch is a cross-platform system information fetching tool written in Rust. It 
 
 ## Quick Install
 
+> Full platform coverage, signature verification and package manager commands live in [Installation](installation.md).
+
 ### Linux and macOS
 
 ```bash
@@ -133,6 +135,10 @@ The complete reference is in [CLI Reference](cli.md). This section lists the mos
 | `--logo <id>` | Logo id (e.g. `arch`, `windows-11`) to use with `--gen-config` (requires network access to the logos catalog) |
 | `--list-layouts` / `--list-modules` | Print accepted layout and module names |
 | `--json` | Machine-readable output with `schema_version: 1` |
+| `--share` | Plain report for sharing, hiding sensitive modules by default |
+| `--tui` | Open the interactive configuration editor (TTY only) |
+| `--share` | Plain report for sharing, hiding sensitive modules by default |
+| `--tui` | Open the interactive configuration editor (TTY only) |
 | `--get <keys>` | Print only the given module keys |
 | `--modules <list>` / `--only <list>` | Override the rendered module list at runtime |
 | `--theme <name>` | Override the theme at runtime |
@@ -151,6 +157,21 @@ The complete reference is in [CLI Reference](cli.md). This section lists the mos
 | `--daemon-live-stop` | Stop the running live stats daemon |
 | `--daemon-live-reload` | Force hot reload in the live stats daemon |
 
+### Layer Subcommands
+
+```
+xfetch layer install <name>       Install a layer (catalog name, path or URL)
+xfetch layer list                 List installed layers
+xfetch layer search <query>       Search the routed layer catalog
+xfetch layer info <name>          Show metadata and hooks
+xfetch layer remove <name>        Remove an installed layer
+xfetch <name> [args...]           Run the installed layer directly
+```
+
+A bare name is resolved through `xfetch-layers/catalog` (`dev` first). See
+[Layers](layers.md) for fetch hooks and the protocol.
+
+### Plugin Subcommands
 ### Plugin Subcommands
 
 ```

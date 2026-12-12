@@ -1,10 +1,57 @@
 # Registro de Cambios
 
-## Unreleased · v1.0.5
 
-- **TUI:** añadido `xfetch --tui` con preview en vivo, edición de temas/layouts/módulos/share, activación de addons, labels/icons/colors/formats por módulo y edición de recursos de extensiones.
-- **API de administración:** plugins, effects y commands responden a `describe`; los config providers exponen recursos editables (`describe`/`apply`). La TUI usa la API de recursos para editar sub-configs de forma aislada.
-- **Seguridad y robustez:** restores confinados, temas validados, descargas wasm con SHA-256, catálogos HTTPS, verificación cosign cuando existe, caché atómica con lock y PID de daemon más seguros.
+
+## v1.0.7 · Instalaciones prebuilt y updates fail-closed · 2026-12-10
+
+- Las instalaciones y updates remotos de addons prefieren artefactos prebuilt
+  publicados: los wasm usan `artifact_url` + `sha256`, los nativos usan URLs y
+  digests por target desde `xfetch-artifacts.json`.
+- `install --all` descarga prebuilt por defecto, continúa tras fallos
+  individuales e imprime resúmenes de instalados/ya instalados/no instalados;
+  `--source` compila y `--prebuilt` exige un artefacto.
+- Los updates son fail-closed: errores de metadata prebuilt o SHA-256 conservan
+  la versión instalada y salen con código distinto de cero en lugar de
+  recompilar desde una fuente sin pin. Los fallbacks a source fijan el `ref`
+  del catálogo.
+- Cambiar de runtime elimina el artefacto obsoleto, los backups incluyen ambos
+  runtimes, los nombres del catálogo se validan e `install --all` rechaza
+  `--repo`.
+- Con `--json`, el progreso y los warnings van a stderr para que stdout siga
+  siendo un único documento JSON. Los artefactos Windows usan nombres
+  portables.
+
+## v1.0.6 · Capas, módulos extendidos y Android · 2026-12-07
+
+- Nuevas **capas**: features completas instalables invocadas como
+  `xfetch <nombre> [args...]`, gestionadas con `xfetch layer ...` y enrutadas
+  por el catálogo ordenado `xfetch-layers/catalog` (`dev` primero). Soportan
+  runtimes nativo y wasm, `describe` y hooks opt-in `pre_fetch`/`post_render`.
+- Módulos extendidos del core con sinf 0.1.1: `cpu:temp`, `cpu:power`,
+  `disk:health`, `disk:io`, `disk:inodes`, `dns` y `wifi`. Las sondas extra
+  solo corren si el módulo está configurado; `--share` oculta `dns` y `wifi`.
+- La TUI lista capas instaladas y sus hooks; `layer info` ejecuta `describe`.
+- Soporte Android en `install.sh`: detección de Termux y proot-distro,
+  gestores de la distro invitada, fallback a rustup y wasm desactivado por
+  defecto en Android.
+- X Linux se detecta por separado y usa `xpm` para dependencias y el paquete
+  Rust; nunca cae a pacman.
+
+## v1.0.5 · TUI, API de administración y modo share · 2026-12-03
+
+- **Modo share:** `--share` imprime un informe plano `key: value` sin logo,
+  iconos, colores ni layouts con cajas y oculta módulos identificativos por
+  defecto; `share_hide` añade exclusiones y `--share --json` filtra el JSON.
+- **TUI:** `--tui` abre un editor a pantalla completa con preview en vivo,
+  edición de temas/layouts/módulos/share, activación de addons,
+  labels/icons/colors/formats por módulo, ajustes Custom-X/Advanced y edición
+  de recursos de extensiones.
+- **API de administración:** plugins, effects y commands responden a
+  `describe`; los config providers exponen recursos editables.
+- **Seguridad y robustez:** restores confinados, temas validados, descargas
+  wasm con SHA-256, catálogos HTTPS, verificación cosign cuando existe, caché
+  atómica con lock y PID de daemon validados.
+
 
 ## v1.0.4 · Corrección de layouts con caracteres anchos · 2026-11-07
 

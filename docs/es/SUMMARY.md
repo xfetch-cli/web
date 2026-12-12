@@ -1,178 +1,146 @@
 # Documentación de xfetch
 
-Una herramienta de obtención de información del sistema multiplataforma escrita en Rust.
+Una herramienta multiplataforma de información del sistema escrita en Rust.
 
-- **Versión:** 1.0.4
+- **Versión:** 1.0.7
 - **Licencia:** GPL-3.0-only
 - **Autor:** xscriptor
 - **Repositorio:** github.com/xfetch-cli/xfetch
 
 ---
 
-## Tabla de Contenidos
+## Tabla de contenidos
 
-1. [Primeros Pasos](getting-started.md)
-   - Métodos de instalación (instalación rápida, manual, gestores de paquetes)
-   - Primera ejecución
-   - Resumen de la interfaz de línea de comandos
-   - Actualización de xfetch
-   - Variables de entorno
-
-2. [Generación de Configuración](gen-config.md)
-   - `--gen-config` básico
-   - Logo de distro (`--logo`) y layout (`--layout`)
-   - Fallbacks offline
-3. [Configuración](configuration.md)
-   - Formato de archivo JSONC
-   - Todos los campos de configuración
-   - Grupos de módulos
-   - Iconos y colores
-   - Integración de plugins
-   - Configuración de animación
-
-4. [Módulos](modules.md)
-   - Módulos principales del sistema (SO, kernel, hostname, uptime)
-   - Módulos de hardware (CPU, GPU, memoria, swap, disco, batería)
-   - Módulos de software (paquetes, shell, terminal, WM/DE)
-   - Módulos de red (IP local, IP pública, interfaces)
-   - Módulos de usuario/sesión (usuario, fecha/hora)
-   - Módulos especiales (paleta, cabecera, separador)
-   - Referencias a módulos de plugins
-
-5. [Diseños](layouts.md)
-   - Diseño clásico lado a lado
-   - Diseño de sección con grupos
-   - Diseño Pac-Man
-   - Diseño de bloque lateral
-   - Diseño de árbol
-   - Variantes Box, Line, Dots, Bottom Line
-   - Diseño compacto
-   - Diseño minimalista
-   - Diseños horizontal e inferior
-   - Diseños Section-box y Custom-X
-     - [Section-Box](layouts.md#section-box-layout)
-     - [Custom-X](custom-x.md)
-
-6. [Plugins](plugins.md)
-   - Resumen de la arquitectura de plugins
-   - Protocolo JSON wire
-   - Tipos de plugins (proveedor de información, animación de logo)
-   - Descubrimiento e instalación de plugins
-   - Referencia de plugins oficiales
-     - animate-logo
-     - docker
-     - github-stats
-     - music-player
-     - weather
-     - timezone
-     - user-info
-     - display-resolution
-     - theme-detection
-     - chocolatey
-     - temperature
-     - theme-manager
-     - wasm-crypto
-     - wasm-ip-geo
-     - wasm-pacman
-     - wasm-proc
-   - Plugins WebAssembly (capacidades del manifiesto y llamadas al host)
-   - Escritura de plugins personalizados
-   - Crate de API para plugins
-   - WebAssembly guests ([wasm.md](wasm.md))
-
-7. [Extensiones](extensions.md)
-   - Resumen de la arquitectura de extensiones
-   - Configuración via config_providers
-   - Protocolo JSON wire
-   - Instalación y comandos CLI
-   - Extensiones oficiales
-     - config-roulette
-     - layout-override
-     - wasm-night-mode
-     - wasm-updates-footer
-     - wasm-lang-labels
-   - Escritura de extensiones personalizadas
-
-8. [Efectos](effects.md)
-   - Resumen de la arquitectura
-   - Instalación y comandos CLI
-   - Configuración y campos
-   - Protocolo JSON wire
-   - Efectos oficiales
-   - Efectos WebAssembly (wasm-matrix, wasm-python-pulse)
-   - Escritura de efectos personalizados
-
-9. [Personalización](customization.md)
-   - Logos ASCII y de imagen
-   - Tamaño y posicionamiento de imágenes
-   - Renderizado de imágenes en Kitty
-   - Estilos de animación de logo
-   - Iconos Nerd Font
-   - Personalización de colores ANSI
-   - Estilos de visualización de paleta
-   - Configuraciones predefinidas
-
-10. [Uso Avanzado](advanced-usage.md)
-   - Modo de evaluación comparativa
-   - Sistema de caché
-   - Controles de privacidad
-   - Comportamiento multiplataforma
-   - Optimización de rendimiento
-
-11. [Referencia de Predefinidos](presets.md)
-   - Predefinidos de diseño
-   - Predefinidos de muestra
-   - Predefinidos de plugins
-   - Predefinido completo
-
-12. [Temas](themes.md)
-   - Arquitectura y orden de fusión
-   - Formato de archivo de tema
-   - Resolución de temas y comandos CLI
-   - Temas integrados
-
-13. [Plugin Theme Manager](theme-manager.md)
-    - Descripción general e instalación
-    - Acciones (listar, buscar, info, instalar)
-    - Registro y registros personalizados
-
-14. [Contribuir](contributing.md)
-    - Compilación desde el código fuente
-    - Estructura del proyecto
-    - Guía de desarrollo de plugins
-    - Pruebas
+1. [Primeros pasos](getting-started.md)
+   - Instalación rápida, primera ejecución y repaso de la CLI
+   - Actualizar xfetch y variables de entorno
+2. [Instalación](installation.md)
+   - Linux, macOS, Windows, WSL y Android
+   - Compilación manual, gestores de paquetes, firmas e integración con el shell
+3. [Generación de config](gen-config.md)
+   - `--gen-config`, detección del logo de la distro y fallbacks offline
+4. [Configuración](configuration.md)
+   - Formato JSONC y todos los campos de configuración
+   - Grupos de módulos, iconos, colores, labels y formats
+   - Plugins, extensiones, efectos, capas y ajustes de daemon
+5. [Referencia de la CLI](cli.md)
+   - Opciones globales, modos de salida, overrides y plantillas
+   - Todos los subcomandos, códigos de salida, logs y variables de entorno
+6. [Módulos](modules.md)
+   - Módulos del núcleo, hardware, software, red y sesión
+   - Sondas extendidas de CPU, disco, DNS y Wi-Fi
+   - Módulos provistos por plugins
+7. [Layouts](layouts.md)
+   - Classic, section, Pac-Man, tree, box, compact y más
+   - Agrupación de módulos y comportamiento de los iconos
+8. [Layout Custom-X](custom-x.md)
+   - Plantillas de bordes, placeholders y variantes tipo sección
+9. [Presets](presets.md)
+   - Presets de layout y showcase
+   - Presets de plugins e invitados WebAssembly
+10. [Temas](themes.md)
+    - Orden de merge, formato del archivo de tema y comandos
+    - Registro, temas incluidos y migración
+11. [Plugin Theme Manager](theme-manager.md)
+    - Listar, buscar, inspeccionar e instalar temas
+12. [Personalización](customization.md)
+    - Logos ASCII e imagen, animación, iconos, colores y paletas
+    - Labels, plantillas de valores y colores por fila del logo
+13. [Uso avanzado](advanced-usage.md)
+    - Benchmark, caché, privacidad, modo share, TUI y comportamiento multiplataforma
+    - Automatización y rendimiento
+14. [Modo daemon](daemon.md)
+    - Daemon de logo animado y daemon de estadísticas en vivo
+    - Configuración, hot reload y solución de problemas
+15. [Capas](layers.md)
+    - Features instalables invocadas como `xfetch <nombre>`
+    - Hooks del fetch, protocolo, catálogos y capas WebAssembly
+    - Autoría:
+      - [Visión general](layers/authoring/overview.md)
+      - [Arquitectura y contrato](layers/authoring/architecture.md)
+      - [Crear una capa nativa](layers/authoring/native.md)
+      - [Crear una capa WebAssembly](layers/authoring/wasm.md)
+      - [Instalación, catálogos y multirepo](layers/authoring/catalogs.md)
+      - [Seguridad, pruebas y release](layers/authoring/security-release.md)
+      - [Solución de problemas](layers/authoring/troubleshooting.md)
+      - [Organización y documentación](layers/authoring/organization.md)
+      - [Referencia rápida](layers/authoring/quick-reference.md)
+    - Repositorios de capas:
+      - [Catálogo de enrutamiento](layers/repos/catalog.md)
+      - [Capa dev](layers/repos/dev.md)
+      - [Capa git](layers/repos/git.md)
+      - [Security: visión general](layers/repos/security-overview.md)
+      - [Security: uso](layers/repos/security-usage.md)
+      - [Security: inventario y confianza](layers/repos/security-inventory.md)
+      - [Security: desarrollo](layers/repos/security-development.md)
+      - [Security: pruebas](layers/repos/security-testing.md)
+      - [Security: publicación](layers/repos/security-release.md)
+      - [Security: solución de problemas](layers/repos/security-troubleshooting.md)
+      - [Security: metadatos](layers/repos/security-metadata.md)
+16. [Configuración de submódulos](submodules-configuration.md)
+    - Labels, formats y campos de GPU por plataforma
+17. [Plugins](plugins.md)
+    - Info providers, animación del logo y protocolo JSON
+    - Plugins oficiales:
+      - animate-logo
+      - banner
+      - banner-text
+      - chocolatey
+      - display-resolution
+      - docker
+      - gauges
+      - github-stats
+      - langs
+      - music-player
+      - temperature
+      - theme-detection
+      - theme-manager
+      - timezone
+      - user-info
+      - wasm-crypto
+      - wasm-ip-geo
+      - wasm-pacman
+      - wasm-proc
+      - weather
+18. [Invitados WebAssembly](wasm.md)
+    - Core modules y componentes, manifiestos, capacidades y límites
+    - Host calls y tooling
+19. [Extensiones](extensions.md)
+    - Config providers, recursos de admin y protocolo JSON
+    - Extensiones oficiales:
+      - config-roulette
+      - layout-override
+      - theme-sync
+      - wasm-lang-labels
+      - wasm-night-mode
+      - wasm-updates-footer
+20. [Efectos](effects.md)
+    - Animaciones de entrada, encadenado y protocolo JSON
+    - Efectos oficiales:
+      - [decrypt](effects/decrypt.md)
+      - [glitch](effects/glitch.md)
+      - [wasm-matrix](effects/wasm-matrix.md)
+      - [wasm-python-pulse](effects/wasm-python-pulse.md)
+21. [Comandos addon](commands.md)
+    - Comandos oficiales `github` y `confighunter`
+    - Ejecución con `--render` y autoría de comandos
+22. [Contribuir](contributing.md)
+    - Compilar desde el código, estructura del proyecto y tests
     - Proceso de pull request
-
-15. [Hoja de Ruta](roadmap.md)
-    - Fases anteriores (base, módulos, diseños, docs)
-    - Fase actual (pruebas, funciones avanzadas)
+23. [Roadmap](roadmap.md)
+    - Fases pasadas y actuales
     - Planes futuros
-
-16. [Seguridad](security.md)
-    - Reportar vulnerabilidades
-    - Buenas prácticas de seguridad
-    - Versiones soportadas
-
-17. [Soporte](support.md)
-    - Obtener ayuda
-    - Antes de abrir un issue
-    - Expectativas de respuesta
-
-18. [Registro de Cambios](changelog.md)
-    - Historial de versiones
-    - Registro de cambios por fase
-
-19. [Código de Conducta](code-of-conduct.md)
-    - Nuestros estándares
-    - Comportamiento inaceptable
-    - Cómo reportar
-
-20. [Licencia](license.md)
-    - Términos de GPL-3.0-only y excepción de addons
-
-21. [Referencia de la CLI](cli.md)
-    - Opciones globales y overrides en tiempo de ejecución
-    - JSON, `--get` y plantillas
-    - Comandos de addons, config, doctor y update
-    - WebAssembly, diagnóstico y self-uninstall
-    - Códigos de salida, logging y variables de entorno
+24. [Seguridad](security.md)
+    - Reportar vulnerabilidades y versiones soportadas
+25. [Soporte](support.md)
+    - Obtener ayuda y expectativas de respuesta
+26. [Changelog](changelog.md)
+    - Historial de versiones hasta 1.0.7
+27. [Código de conducta](code-of-conduct.md)
+    - Estándares y reporte
+28. [Licencia](license.md)
+    - Términos GPL-3.0-only y la excepción de addons
+29. [Atribuciones](attributions.md)
+    - Versiones y licencias de dependencias
+30. [Desinstalación](uninstallation.md)
+    - Eliminación rápida y manual en cada plataforma

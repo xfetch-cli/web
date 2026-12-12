@@ -1,6 +1,6 @@
 # Invitados WebAssembly
 
-Los plugins, efectos y extensiones pueden ser artefactos WebAssembly en lugar de ejecutables nativos. El core los detecta por la cabecera del binario, los ejecuta en un runtime wasmtime con sandbox y mantiene el mismo protocolo JSON, asi que la configuracion, el listado, los timeouts y los comandos de instalacion funcionan igual que con invitados nativos.
+Los plugins, efectos, extensiones, comandos y capas pueden ser artefactos WebAssembly en lugar de ejecutables nativos. El core los detecta por la cabecera del binario, los ejecuta en un runtime wasmtime con sandbox y mantiene el mismo protocolo JSON, asi que la configuracion, el listado, los timeouts y los comandos de instalacion funcionan igual que con invitados nativos.
 
 ## Formatos de invitado
 
@@ -18,6 +18,8 @@ La deteccion es por contenido: los primeros ocho bytes distinguen modulos core d
 xfetch plugin install ./plugins/wasm-pacman
 xfetch effects install ./effects/wasm-matrix
 xfetch extension install ./extensions/wasm-night-mode
+xfetch command install ./commands/github
+xfetch layer install ./layers/demo
 
 # Artefacto precompilado desde una URL
 xfetch plugin install https://example.com/releases/plugin.wasm
@@ -89,7 +91,7 @@ xfetch wasm run ./plugin.wasm --request-file req.json --kind plugin --timeout 30
 xfetch wasm wit                                    # contrato de componentes
 ```
 
-`wasm run` acepta `--request` o `--request-file`, un `--kind` opcional (`plugin`, `effect` o `extension`, por defecto `plugin`) y un `--timeout` en segundos que sobrescribe el límite del manifiesto.
+`wasm run` acepta `--request` o `--request-file`, un `--kind` opcional (`plugin`, `effect`, `extension`, `command` o `layer`, por defecto `plugin`) y un `--timeout` en segundos que sobrescribe el límite del manifiesto.
 
 ## Logs
 

@@ -87,6 +87,27 @@ The plugin-based weather module also makes external API calls. To disable it, si
 | `plugin:github-stats` | Yes (if installed) | api.github.com |
 | All other modules | No | N/A |
 
+## Share Mode
+
+`--share` produces a plain `key: value` report without the logo, icons, colors
+or boxed layouts, for pasting into issues, chats or documentation. It hides
+identifying modules by default: `user`, `hostname`/`host`, `header`,
+`local_ip`, `local_ip:v6`, `public_ip`, `interfaces`, the `palette` row and all
+plugin output. It also hides `dns` and `wifi` since 1.0.6.
+
+```bash
+xfetch --share
+xfetch --share --json
+xfetch --share --layout compact
+```
+
+`share_hide` adds exact keys or the group selectors `packages` (all
+`packages:<manager>` keys) and `plugin` (all plugin keys); the built-in list is
+always applied. Share mode does not run info plugins, config providers, effects,
+logo animations or layer `post_render` hooks, and it disables public-IP
+fetching. It accepts `--json` and `--config` only.
+
+## Cross-Platform Behavior
 ## Cross-Platform Behavior
 
 xfetch automatically adapts to the operating system.
@@ -175,6 +196,35 @@ xfetch effects remove <name>    # remove an effect
 
 See the [Effects](effects.md) page for the full protocol, configuration fields, and how to write custom effects.
 
+## Layer Hooks
+
+Installed layers can participate in the fetch when enabled in `layers`:
+
+```jsonc
+{
+    "layers": [
+        {
+            "layer": "demo",
+            "hooks": ["pre_fetch", "post_render"],
+            "args": { "mode": "compact" },
+            "timeout_secs": 10
+        }
+    ]
+}
+```
+
+- `pre_fetch` replaces the resolved config before probes and rendering.
+- `post_render` replaces the rendered content lines before effects and output.
+- Hooks run in config order; failures are reported and skipped.
+- `pre_fetch` runs for normal renders, `--json`, `--get`, templates and
+  daemons; `post_render` only for the normal text draw. Neither runs for
+  `--share`, the TUI preview or `xfetch run --render`.
+- A pre-fetch layer cannot re-enable network access or disable itself: the
+  user's `layers`, `--no-color`, `--offline` and `--no-cache` stay authoritative.
+
+See [Layers](layers) for the protocol and the author guide.
+
+## CLI Automation
 ## CLI Automation
 
 The full command reference is in [CLI Reference](cli.md). The most useful automation entry points:
@@ -242,6 +292,14 @@ Package counts and public IP lookups are cached with TTLs to avoid redundant sys
 | `XDG_CURRENT_DESKTOP` | Desktop environment | Core modules (`wm`) |
 | `DESKTOP_SESSION` | Desktop session name | Core modules (`wm`) |
 | `XFETCH_PLUGIN_REPO` | Plugin repository URL | Plugin installation |
+| `XFETCH_PLUGIN_DEV_DIR` | Plugin development directory | Plugin discovery |
+| `XFETCH_LAYER_REPO` | Layer fallback repository | Layer installation |
+| `XFETCH_LAYER_INDEX` | Layer routing catalog URL or path | Layer discovery |
+| `XFETCH_LAYER_DEV_DIR` | Layer development directory | Layer discovery |
+| `XFETCH_BACKUP_PASSPHRASE` | Passphrase for encrypted config backups | `config backup`/`restore` |
+| `XFETCH_WASM_LOG_LEVEL` | Wasm guest log threshold (`off`..`debug`) | Wasm runtime |
+| `XFETCH_THEME_INDEX` / `XFETCH_LOGOS_URL` | Theme registry and logo catalog overrides | Theme/logo commands |
+| `XFETCH_UPDATE_API` | GitHub API endpoint for updates | `xfetch update` || `XFETCH_PLUGIN_REPO` | Plugin repository URL | Plugin installation |
 | `XFETCH_PLUGIN_DEV_DIR` | Plugin development directory | Plugin discovery |
 | `GITHUB_USER` | GitHub username | github-stats plugin |
 | `GH_TOKEN` / `GITHUB_TOKEN` | GitHub token to raise the update API rate limit | `xfetch update` |

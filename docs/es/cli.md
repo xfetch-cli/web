@@ -22,6 +22,7 @@ Sin comando, xfetch renderiza el fetch. Las opciones globales pueden ir antes o 
 | `--list-layouts` | Muestra todos los layouts aceptados |
 | `--list-modules` | Muestra todas las claves de módulo aceptadas |
 | `--json` | Emite JSON legible por máquina |
+| `--share` | Imprime un informe plano para compartir, ocultando módulos sensibles |
 | `--get <KEY>` | Muestra solo las claves pedidas; repite la opción o usa comas |
 | `--modules <LIST>` / `--only <LIST>` | Sobrescribe la lista de módulos renderizados |
 | `--color <MODE>` | `auto`, `always` o `never` |
@@ -99,11 +100,27 @@ Precedencia, de mayor a menor:
 4. Archivo de configuración
 5. Valores por defecto
 
+## Modo share
+
+```bash
+xfetch --share
+xfetch --share --json
+xfetch --share --layout compact
+```
+
+`--share` imprime un informe plano sin logo, iconos ni colores y oculta módulos
+sensibles por defecto (incluidos `dns`, `wifi`, usuario y datos de IP pública).
+Añade claves a `share_hide` para ocultar más. La salida es segura para pegar en
+un issue o chat; `--share --json` produce el informe filtrado legible por
+máquina. El modo share no ejecuta hooks `post_render` de capas ni efectos de
+entrada.
+
 ## Comandos
 
 | Comando | Propósito |
 |---------|-----------|
 | `plugin` / `plugins` | Gestiona plugins |
+| `layer` / `layers` / `capas` | Gestiona capas y hooks del fetch |
 | `effects` / `effect` | Gestiona efectos de introducción |
 | `extension` / `extensions` | Gestiona config providers |
 | `addon <kind> <action>` | Comando unificado de addons (`plugin`, `effect`, `extension`, `command`) |
@@ -139,16 +156,42 @@ xfetch addon command install github
 
 | Acción | Uso | Notas |
 |--------|-----|-------|
-| `install` | `install [PATH] [--repo <URL>] [--sha256 <HEX>] [--name <NAME>] [--manifest <FILE>] [--all] [--force]` | Nombre de catálogo, directorio local, repositorio, wasm o URL |
-| `update` | `update [NAME] [--all] [--check] [--force]` | Recompila addons nativos desde la fuente registrada; conserva `.bak` para rollback |
+| `install` | `install [PATH] [--repo <URL>] [--sha256 <HEX>] [--name <NAME>] [--manifest <FILE>] [--all] [--force] [--prebuilt] [--source]` | Nombre de catálogo, directorio local, repositorio, wasm o URL; los nombres remotos prefieren artefactos prebuilt, `--source` compila y `--prebuilt` rechaza el fallback a fuente |
+| `update` | `update [NAME] [--all] [--check] [--force] [--source]` | Actualiza desde el artefacto prebuilt o recompila addons nativos desde la fuente registrada; conserva `.bak` para rollback |
 | `rollback` | `rollback <NAME>` | Restaura el artefacto y recibo anteriores |
 | `list` | `list [--verbose]` | Addons instalados; `--verbose` agrega capacidades y límites |
 | `info` | `info <NAME>` | Metadatos, capacidades, límites y snippet de configuración |
 | `search` | `search [QUERY]` (alias `available`) | Busca en el catálogo |
 | `remove` | `remove <NAME>` | Elimina el artefacto y el recibo |
 
-Cada instalación escribe un recibo `.install.json` junto al addon con la versión instalada, fuente, repositorio, ruta, referencia de catálogo, versión del SDK y SHA-256 del artefacto. Los catálogos también pueden declarar `repo`, `ref`, `sdk_version` y `min_xfetch_version`. `install --all` instala todas las entradas del catálogo, omitiendo las ya instaladas salvo con `--force`.
+Cada instalación escribe un recibo `.install.json` junto al addon con la versión instalada, fuente, repositorio, ruta, referencia de catálogo, versión del SDK y SHA-256 del artefacto. Los catálogos también pueden declarar `repo`, `ref`, `sdk_version` y `min_xfetch_version`. `install --all` instala todas las entradas del catálogo, omite las ya instaladas salvo con `--force`, continúa tras fallos individuales e imprime el resumen de instalados/no instalados. Con `--json`, el progreso y los warnings van a stderr para que stdout siga siendo un único documento JSON.
 
+## Capas
+
+Las capas son features completas e instalables invocadas directamente como
+`xfetch <nombre>` (sin prefijo `run`). La familia layer soporta las mismas
+acciones que los otros addons y su propio catálogo de enrutamiento:
+
+```bash
+xfetch layer install <nombre>
+xfetch layer install <nombre> --repo <url>
+xfetch layer list
+xfetch layer info <nombre>
+xfetch layer search <consulta>
+xfetch layer available
+xfetch layer update --all
+xfetch layer rollback <nombre>
+xfetch layer remove <nombre>
+xfetch demo -- hello
+xfetch --json demo hello
+```
+
+Un nombre simple se resuelve con el catálogo ordenado `xfetch-layers/catalog`
+(`dev` primero). Las capas también pueden ejecutar hooks opt-in (`pre_fetch`,
+`post_render`) si se listan en el array `layers` del config. Ver
+[Capas](layers.md) para el protocolo, ciclo de vida y reglas de hooks.
+
+## Addons de comandos
 ## Addons de comandos
 
 ```bash
@@ -238,7 +281,7 @@ xfetch wasm run ./plugin.wasm --request-file request.json --timeout 5 --kind plu
 xfetch wasm wit
 ```
 
-`wasm inspect` imprime el tipo resuelto, el manifiesto, las capacidades y los límites sin ejecutar el invitado. `wasm run` ejecuta un invitado con una petición JSON cruda (o `--request-file`) e imprime su respuesta; `--timeout` sobrescribe el timeout del manifiesto y `--kind` selecciona el mundo del componente (`plugin`, `effect`, `extension` o `command`). `wasm wit` imprime el paquete WIT para invitados de componente.
+`wasm inspect` imprime el tipo resuelto, el manifiesto, las capacidades y los límites sin ejecutar el invitado. `wasm run` ejecuta un invitado con una petición JSON cruda (o `--request-file`) e imprime su respuesta; `--timeout` sobrescribe el timeout del manifiesto y `--kind` selecciona el mundo del componente (`plugin`, `effect`, `extension`, `command` o `layer`). `wasm wit` imprime el paquete WIT para invitados de componente.
 
 ## Diagnóstico y utilidades
 
@@ -310,6 +353,7 @@ xfetch --log-level warn --quiet
 |----------|--------|
 | `XFETCH_PLUGIN_REPO`, `XFETCH_EFFECT_REPO`, `XFETCH_EXTENSION_REPO`, `XFETCH_COMMAND_REPO` | Repositorios de instalación por defecto |
 | `XFETCH_PLUGIN_INDEX`, `XFETCH_EFFECT_INDEX`, `XFETCH_EXTENSION_INDEX`, `XFETCH_COMMAND_INDEX` | URLs o rutas locales de catálogo |
+| `XFETCH_LAYER_INDEX`, `XFETCH_LAYER_REPO`, `XFETCH_LAYER_DEV_DIR` | Catálogo de enrutamiento de capas, repo de fallback y directorio de desarrollo |
 | `XFETCH_THEME_INDEX`, `XFETCH_LOGOS_URL` | Overrides del registro de temas y catálogo de logos |
 | `XFETCH_BACKUP_PASSPHRASE` | Passphrase para backups cifrados |
 | `VISUAL`, `EDITOR` | Editor usado por `xfetch config edit` |
@@ -339,4 +383,7 @@ xfetch --log-level warn --quiet
 - [Extensiones](extensions.md)
 - [Efectos](effects.md)
 - [Temas](themes.md)
+- [Capas](layers.md)
+- [Comandos addon](commands.md)
+- [Modo daemon](daemon.md)
 - [Invitados WebAssembly](wasm.md)

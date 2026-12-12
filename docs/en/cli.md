@@ -22,6 +22,7 @@ With no command, xfetch renders the fetch. Global options may appear before or a
 | `--list-layouts` | Print every accepted layout name |
 | `--list-modules` | Print every accepted module key |
 | `--json` | Emit machine-readable JSON |
+| `--share` | Print a plain report for sharing, hiding sensitive modules |
 | `--get <KEY>` | Print only the requested keys; repeat the flag or use commas |
 | `--modules <LIST>` / `--only <LIST>` | Override the rendered module list |
 | `--color <MODE>` | `auto`, `always` or `never` |
@@ -99,11 +100,26 @@ Precedence, highest to lowest:
 4. Config file
 5. Built-in defaults
 
+## Share mode
+
+```bash
+xfetch --share
+xfetch --share --json
+xfetch --share --layout compact
+```
+
+`--share` prints a plain report without the logo, icons or colors and hides
+sensitive modules by default (including `dns`, `wifi`, user and public IP data).
+Add module keys to `share_hide` to hide more. The output is safe to paste into
+an issue or chat; `--share --json` yields the filtered machine-readable report.
+Share mode does not run `post_render` layer hooks or intro effects.
+
 ## Commands
 
 | Command | Purpose |
 |---------|---------|
 | `plugin` / `plugins` | Manage plugins |
+| `layer` / `layers` / `capas` | Manage layers and fetch hooks |
 | `effects` / `effect` | Manage intro effects |
 | `extension` / `extensions` | Manage config providers |
 | `addon <kind> <action>` | Unified addon command (`plugin`, `effect`, `extension`, `command`) |
@@ -139,16 +155,42 @@ xfetch addon command install github
 
 | Action | Usage | Notes |
 |--------|-------|-------|
-| `install` | `install [PATH] [--repo <URL>] [--sha256 <HEX>] [--name <NAME>] [--manifest <FILE>] [--all] [--force]` | Catalog name, local directory, repository, wasm file or URL |
-| `update` | `update [NAME] [--all] [--check] [--force]` | Rebuild native addons from the recorded source; keep `.bak` for rollback |
+| `install` | `install [PATH] [--repo <URL>] [--sha256 <HEX>] [--name <NAME>] [--manifest <FILE>] [--all] [--force] [--prebuilt] [--source]` | Catalog name, local directory, repository, wasm file or URL; remote names prefer prebuilt artifacts, `--source` builds and `--prebuilt` refuses a source fallback |
+| `update` | `update [NAME] [--all] [--check] [--force] [--source]` | Update from the prebuilt artifact, or rebuild native addons from the recorded source; keep `.bak` for rollback |
 | `rollback` | `rollback <NAME>` | Restore the previous artifact and receipt |
 | `list` | `list [--verbose]` | Installed addons; `--verbose` adds capabilities and limits |
 | `info` | `info <NAME>` | Metadata, capabilities, limits and config snippet |
 | `search` | `search [QUERY]` (alias `available`) | Search the catalog |
 | `remove` | `remove <NAME>` | Remove the artifact and receipt |
 
-Every install writes an `.install.json` receipt beside the addon with the installed version, source, repository, path, catalog reference, SDK version and artifact SHA-256. Catalogs may also declare `repo`, `ref`, `sdk_version` and `min_xfetch_version`. `install --all` installs every catalog entry, skipping installed addons unless `--force` is used.
+Every install writes an `.install.json` receipt beside the addon with the installed version, source, repository, path, catalog reference, SDK version and artifact SHA-256. Catalogs may also declare `repo`, `ref`, `sdk_version` and `min_xfetch_version`. `install --all` installs every catalog entry, skips installed addons unless `--force` is used, keeps going after individual failures and prints the installed/not-installed summary. With `--json`, progress and warnings go to stderr so stdout stays one JSON document.
 
+## Layers
+
+Layers are complete installable features invoked directly as
+`xfetch <name>` (no `run` prefix). The layer family supports the same actions as
+the other addons plus its own routing catalog:
+
+```bash
+xfetch layer install <name>
+xfetch layer install <name> --repo <url>
+xfetch layer list
+xfetch layer info <name>
+xfetch layer search <query>
+xfetch layer available
+xfetch layer update --all
+xfetch layer rollback <name>
+xfetch layer remove <name>
+xfetch demo -- hello
+xfetch --json demo hello
+```
+
+A bare name is resolved through the ordered `xfetch-layers/catalog` routing
+catalog (`dev` first). Layers can also run opt-in fetch hooks (`pre_fetch`,
+`post_render`) when listed in the `layers` config array. See
+[Layers](layers.md) for the protocol, lifecycle and hook rules.
+
+## Command Addons
 ## Command Addons
 
 ```bash
@@ -238,7 +280,7 @@ xfetch wasm run ./plugin.wasm --request-file request.json --timeout 5 --kind plu
 xfetch wasm wit
 ```
 
-`wasm inspect` prints the resolved kind, manifest, capabilities and limits without executing the guest. `wasm run` executes a guest with a raw JSON request (or `--request-file`) and prints its response; `--timeout` overrides the manifest timeout and `--kind` selects the component world (`plugin`, `effect`, `extension` or `command`). `wasm wit` prints the WIT package for component guests.
+`wasm inspect` prints the resolved kind, manifest, capabilities and limits without executing the guest. `wasm run` executes a guest with a raw JSON request (or `--request-file`) and prints its response; `--timeout` overrides the manifest timeout and `--kind` selects the component world (`plugin`, `effect`, `extension`, `command` or `layer`). `wasm wit` prints the WIT package for component guests.
 
 ## Diagnostics and Utilities
 
@@ -310,6 +352,7 @@ xfetch --log-level warn --quiet
 |----------|--------|
 | `XFETCH_PLUGIN_REPO`, `XFETCH_EFFECT_REPO`, `XFETCH_EXTENSION_REPO`, `XFETCH_COMMAND_REPO` | Default install repositories |
 | `XFETCH_PLUGIN_INDEX`, `XFETCH_EFFECT_INDEX`, `XFETCH_EXTENSION_INDEX`, `XFETCH_COMMAND_INDEX` | Catalog URLs or local paths |
+| `XFETCH_LAYER_INDEX`, `XFETCH_LAYER_REPO`, `XFETCH_LAYER_DEV_DIR` | Layer routing catalog, fallback repository and development lookup directory |
 | `XFETCH_THEME_INDEX`, `XFETCH_LOGOS_URL` | Theme registry and logo catalog overrides |
 | `XFETCH_BACKUP_PASSPHRASE` | Passphrase for encrypted config backups |
 | `VISUAL`, `EDITOR` | Editor used by `xfetch config edit` |
@@ -339,4 +382,7 @@ xfetch --log-level warn --quiet
 - [Extensions](extensions.md)
 - [Effects](effects.md)
 - [Themes](themes.md)
+- [Layers](layers.md)
+- [Command addons](commands.md)
+- [Daemon mode](daemon.md)
 - [WebAssembly Guests](wasm.md)
