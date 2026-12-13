@@ -13,7 +13,7 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@xscriptor/xcomponents": "^0.2.3",
-    "framer-motion": "^14.10.1",
+    "framer-motion": "^15.0.2",
     "next": "^16.4.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
