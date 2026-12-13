@@ -137,6 +137,15 @@ In Kitty terminals, xfetch supports two rendering modes controlled by `logo_kitt
 
 Set `logo_kitty: false` if you experience layout issues with native Kitty rendering (e.g., text overlap or misalignment). The half-block fallback guarantees correct side-by-side layout at the cost of some image fidelity.
 
+The Kitty transport is selected with `logo_kitty_transfer`:
+
+| Value | Mode | Description |
+|-------|------|-------------|
+| `"inline"` (default) | Escape payload | Sends the pixels inside the graphics escape. |
+| `"file"` | Temporary file | Writes the pixels to a temporary file that Kitty reads and deletes. |
+
+The option is ignored outside Kitty; failures fall back to inline.
+
 ## Logo Animation
 
 ASCII logos can be animated using the `animate-logo` plugin. Animation styles transform the logo with color effects over time.

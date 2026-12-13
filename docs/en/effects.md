@@ -146,15 +146,16 @@ Effects must write errors to stderr and exit with a non-zero status code. xfetch
 
 | Effect | Description |
 |--------|-------------|
-| `decrypt` | Reveals each line from scrambled glyphs to its real text (smooth decode). Defaults: `duration_ms` 1500, `fps` 30. |
-| `glitch` | Stuttery scrambled flicker with corruption bursts, horizontal slices and dropped rows. Defaults: `duration_ms` 800, `fps` 30. Keeps ANSI escape sequences intact. |
+| [decrypt](effects/decrypt) | Reveals each line from scrambled glyphs to its real text (smooth decode). Defaults: `duration_ms` 1500, `fps` 30. |
+| [glitch](effects/glitch) | Stuttery scrambled flicker with corruption bursts, horizontal slices and dropped rows. Defaults: `duration_ms` 800, `fps` 30. Keeps ANSI escape sequences intact. |
 
 ### WebAssembly Effects
 
-`wasm-matrix` (Rust) and `wasm-python-pulse` (Python component) are
+[wasm-matrix](effects/wasm-matrix) (Rust) and
+[wasm-python-pulse](effects/wasm-python-pulse) (Python component) are
 WebAssembly effects that produce frames exactly like the native ones; their
-manifests declare the runtime limits. See the WebAssembly guests reference in
-the xfetch repository (`docs/WASM.md`).
+manifests declare the runtime limits. See [WebAssembly guests](wasm) and the
+[effects repository docs](https://github.com/xfetch-cli/effects/tree/main/docs).
 
 ## Writing Custom Effects
 

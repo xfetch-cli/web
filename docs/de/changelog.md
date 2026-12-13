@@ -1,10 +1,60 @@
 # Anderungsprotokoll
 
-## Unreleased · v1.0.5
 
-- **TUI:** `xfetch --tui` mit Live-Vorschau, Bearbeitung von Themes/Layouts/Modulen/Share, Addon-Aktivierung, Labels/Icons/Colors/Formats pro Modul und Bearbeitung von Extension-Ressourcen.
-- **Admin-API:** Plugins, Effects und Commands beantworten `describe`; Config-Provider stellen editierbare Ressourcen bereit (`describe`/`apply`). Die TUI nutzt die Extension-Resource-API zur isolierten Bearbeitung von Sub-Configs.
-- **Sicherheit und Robustheit:** eingeschränkte Restores, validierte Themes, SHA-256-Pflicht für Wasm-Downloads, HTTPS-Kataloge, cosign-Prüfung wenn verfügbar, atomarer/lokaler Cache und sicherere Daemon-PIDs.
+
+## v1.0.7 · Prebuilt-Addon-Installationen und fail-closed Updates · 2026-12-10
+
+- Remote-Installationen und Updates von Addons bevorzugen veröffentlichte
+  Prebuilt-Artefakte: Wasm-Addons nutzen `artifact_url` + `sha256`, native
+  Addons Ziel-URLs und Digests aus `xfetch-artifacts.json`.
+- `install --all` lädt standardmäßig Prebuilt-Artefakte, macht nach einzelnen
+  Fehlern weiter und zeigt Zusammenfassungen installiert/bereits
+  installiert/nicht installiert; `--source` baut, `--prebuilt` verlangt ein
+  Artefakt.
+- Updates sind fail-closed: Prebuilt-Metadaten- oder SHA-256-Fehler behalten
+  die installierte Version und beenden mit Exit-Code ungleich null, statt
+  still aus einer ungepinnten Quelle neu zu bauen. Source-Fallbacks pinnen den
+  Katalog-`ref`.
+- Ein Runtime-Wechsel entfernt das alte Artefakt, Update-Backups sichern beide
+  Runtimes, Katalog-Installationsnamen werden validiert und `install --all`
+  lehnt `--repo` ab.
+- Mit `--json` gehen Fortschritt und Warnungen nach stderr, damit stdout ein
+  einziges JSON-Dokument bleibt. Windows-Artefakte nutzen portable Namen.
+
+## v1.0.6 · Layer, erweiterte Module und Android · 2026-12-07
+
+- Neue **Layer**: vollständige installierbare Features als
+  `xfetch <name> [args...]`, verwaltet mit `xfetch layer ...` und geroutet über
+  den geordneten `xfetch-layers/catalog` (`dev` zuerst). Sie unterstützen
+  native und Wasm-Runtimes, `describe` und Opt-in-`pre_fetch`/`post_render`-
+  Hooks.
+- Erweiterte Core-Module aus sinf 0.1.1: `cpu:temp`, `cpu:power`,
+  `disk:health`, `disk:io`, `disk:inodes`, `dns` und `wifi`. Extra-Probes
+  laufen nur, wenn das Modul konfiguriert ist; `--share` blendet `dns` und
+  `wifi` aus.
+- Die TUI listet installierte Layer und ihre Hooks; `layer info` führt
+  `describe` aus.
+- Android-Support in `install.sh`: Termux- und proot-distro-Erkennung,
+  Paketmanager des Gasts, rustup-Fallback und Wasm standardmäßig deaktiviert.
+- X Linux wird separat erkannt und nutzt `xpm` für Build-Abhängigkeiten und das
+  Rust-Paket; pacman wird nie als Fallback verwendet.
+
+## v1.0.5 · TUI, Admin-API und Share-Modus · 2026-12-03
+
+- **Share-Modus:** `--share` gibt einen einfachen `key: value`-Bericht ohne
+  Logo, Icons, Farben oder Box-Layouts aus und blendet identifizierende Module
+  standardmäßig aus; `share_hide` ergänzt Ausschlüsse und `--share --json`
+  filtert die JSON-Ausgabe.
+- **TUI:** `--tui` öffnet einen JSONC-fähigen Vollbild-Editor mit Live-Vorschau,
+  Theme-/Layout-/Modul-/Share-Bearbeitung, Addon-Aktivierung,
+  Labels/Icons/Colors/Formats pro Modul, Custom-X-/Advanced-Einstellungen und
+  Extension-Resource-Bearbeitung.
+- **Admin-API:** Plugins, Effects und Commands beantworten `describe`;
+  Config-Provider stellen editierbare Ressourcen bereit.
+- **Sicherheit und Robustheit:** eingeschränkte Restores, validierte Themes,
+  SHA-256-Pflicht für Wasm-Downloads, HTTPS-Kataloge, cosign-Prüfung wenn
+  verfügbar, atomarer/lokaler Cache und validierte Daemon-PIDs.
+
 
 ## v1.0.4 · Layout-Fix für breite Zeichen · 2026-11-07
 

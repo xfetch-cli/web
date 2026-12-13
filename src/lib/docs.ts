@@ -75,6 +75,7 @@ export function isDocsLang(lang: string): boolean {
 
 const GROUP_BY_SLUG: Record<string, GroupKey> = {
   "getting-started": "start",
+  installation: "start",
   "gen-config": "start",
   configuration: "reference",
   cli: "reference",
@@ -86,6 +87,10 @@ const GROUP_BY_SLUG: Record<string, GroupKey> = {
   "theme-manager": "reference",
   customization: "reference",
   "advanced-usage": "reference",
+  daemon: "reference",
+  layers: "layers",
+  "submodules-configuration": "reference",
+  commands: "plugins",
   plugins: "plugins",
   wasm: "plugins",
   extensions: "extensions",
@@ -97,10 +102,13 @@ const GROUP_BY_SLUG: Record<string, GroupKey> = {
   changelog: "project",
   "code-of-conduct": "project",
   license: "project",
+  attributions: "project",
+  uninstallation: "project",
 };
 
 function groupForSlug(slug: string): GroupKey {
   if (GROUP_BY_SLUG[slug]) return GROUP_BY_SLUG[slug];
+  if (slug.startsWith("layers/")) return "layers";
   if (slug.startsWith("plugins/")) return "plugins";
   if (slug.startsWith("extensions/")) return "extensions";
   if (slug.startsWith("effects/")) return "effects";
@@ -210,6 +218,12 @@ function parseSummary(content: string): SummaryData {
     entries.push({ title: entryTitle, slug });
     titles.set(slug, entryTitle);
   }
+  const nestedLinkRe =
+    /^\s+[-*]\s+\[([^\]]+)\]\(([^)]+?)(?:#[^)]*)?\)/gm;
+  while ((m = nestedLinkRe.exec(content))) {
+    const slug = m[2].replace(/\.md$/, "");
+    if (!titles.has(slug)) titles.set(slug, m[1].trim());
+  }
 
   const bullets = Array.from(
     content.matchAll(/^-\s+\*\*[^*]+:\*\*\s*(.+)$/gm),
@@ -301,11 +315,21 @@ function buildLangData(lang: string): LangData {
     .filter((p) => p.slug.startsWith("extensions/") && !p.isIndex)
     .map((p) => p.slug)
     .sort();
+  const nestedEffects = pages
+    .filter((p) => p.slug.startsWith("effects/") && !p.isIndex)
+    .map((p) => p.slug)
+    .sort();
+  const nestedLayers = pages
+    .filter((p) => p.slug.startsWith("layers/") && !p.isIndex)
+    .map((p) => p.slug)
+    .sort();
 
   const wasmFirst = itemsByGroup.plugins.filter((s) => s !== "wasm");
   const wasmLinks = itemsByGroup.plugins.filter((s) => s === "wasm");
   itemsByGroup.plugins = [...wasmFirst, ...nestedPlugins, ...wasmLinks];
   itemsByGroup.extensions = [...itemsByGroup.extensions, ...nestedExtensions];
+  itemsByGroup.effects = [...itemsByGroup.effects, ...nestedEffects];
+  itemsByGroup.layers = [...itemsByGroup.layers, ...nestedLayers];
 
   const labels = GROUP_LABELS[lang] ?? GROUP_LABELS.en;
   const groups: NavGroup[] = GROUP_KEYS.filter(

@@ -1,6 +1,6 @@
 # WebAssembly Guests
 
-Plugins, effects and extensions can be WebAssembly artifacts instead of native executables. The core detects them by their binary header, runs them in a sandboxed wasmtime runtime and keeps the same JSON protocol, so configuration, listing, timeouts and install commands behave the same as with native guests.
+Plugins, effects, extensions, commands and layers can be WebAssembly artifacts instead of native executables. The core detects them by their binary header, runs them in a sandboxed wasmtime runtime and keeps the same JSON protocol, so configuration, listing, timeouts and install commands behave the same as with native guests.
 
 ## Guest Shapes
 
@@ -18,6 +18,8 @@ Detection is content-based: the first eight bytes distinguish core modules from 
 xfetch plugin install ./plugins/wasm-pacman
 xfetch effects install ./effects/wasm-matrix
 xfetch extension install ./extensions/wasm-night-mode
+xfetch command install ./commands/github
+xfetch layer install ./layers/demo
 
 # Prebuilt artifact from a URL
 xfetch plugin install https://example.com/releases/plugin.wasm
@@ -89,7 +91,7 @@ xfetch wasm run ./plugin.wasm --request-file req.json --kind plugin --timeout 30
 xfetch wasm wit                                    # component contract
 ```
 
-`wasm run` accepts `--request` or `--request-file`, an optional `--kind` (`plugin`, `effect` or `extension`, default `plugin`) and a `--timeout` in seconds that overrides the manifest limit.
+`wasm run` accepts `--request` or `--request-file`, an optional `--kind` (`plugin`, `effect`, `extension`, `command` or `layer`, default `plugin`) and a `--timeout` in seconds that overrides the manifest limit.
 
 ## Logging
 

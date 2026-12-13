@@ -1,6 +1,6 @@
 # Módulos
 
-xfetch proporciona 23 módulos integrados y admite módulos personalizados ilimitados a través de su sistema de plugins. Los módulos son las piezas individuales de información que se muestran en la salida.
+xfetch proporciona 33 claves de módulo integradas y admite módulos personalizados ilimitados a través de su sistema de plugins. Los módulos son las piezas individuales de información que se muestran en la salida.
 
 ## Módulos Principales del Sistema
 
@@ -55,10 +55,15 @@ Uptime: 14 days, 6 hours, 42 mins
 | Clave | Descripción | Fuente |
 |-------|-------------|--------|
 | `cpu` | Modelo de CPU, número de núcleos y frecuencia | crate sysinfo |
+| `cpu:temp` | Temperatura de CPU desde hwmon/thermal | Linux |
+| `cpu:power` | Potencia de CPU desde RAPL/hwmon | Linux |
 | `gpu` | Modelo(s) de GPU | Comando específico de plataforma |
 | `memory` | Uso de RAM: usado / total | crate sysinfo |
 | `swap` | Uso de swap: usado / total | crate sysinfo |
 | `disk` | Primer disco: usado / total / sistema de archivos | crate sysinfo |
+| `disk:health` | Salud SMART del primer disco | Linux, Windows |
+| `disk:io` | Contadores de E/S del primer disco | Linux, Windows |
+| `disk:inodes` | Uso de inodos del primer disco | Linux |
 | `battery` | Porcentaje y estado de la batería | Archivo/comando específico de plataforma |
 
 ### Módulo: `cpu`
@@ -71,6 +76,17 @@ CPU: Apple M3 Pro (11)
 CPU: AMD Ryzen 9 7950X (16) @ 4.50 GHz
 ```
 
+### Módulo: `cpu:temp` y `cpu:power`
+
+Sondas Linux opt-in de temperatura y potencia de CPU, leídas de hwmon, thermal
+zones y RAPL. Solo se recogen cuando la clave está en `modules`.
+
+```
+CPU temp: 47.0 °C
+CPU power: 15.2 W
+```
+
+### Módulo: `gpu`
 ### Módulo: `gpu`
 
 Muestra el modelo(s) de GPU. Múltiples GPUs se unen con " / ".
@@ -116,6 +132,22 @@ Disk: 120.5 GiB / 256 GiB (47%) - ext4
 Disk: 0.00 GiB / 3.87 GiB (0%) - overlay
 ```
 
+### Módulo: `disk:health`, `disk:io` y `disk:inodes`
+
+Sondas opt-in del primer disco:
+
+- `disk:health` informa salud SMART, temperatura, desgaste y horas encendido
+  cuando la plataforma/driver los expone (`N/A` si no).
+- `disk:io` informa contadores de lectura/escritura de por vida.
+- `disk:inodes` informa uso de inodos (`usados / total (porcentaje)`).
+
+```
+Disk health: Healthy · 38.0 °C · 4% wear · 1200 h
+Disk I/O: 512.00 GiB read / 340.50 GiB written
+Disk inodes: 1.2M / 7.8M (15%)
+```
+
+### Módulo: `battery`
 ### Módulo: `battery`
 
 Muestra el porcentaje de batería y el estado de carga.
@@ -222,6 +254,8 @@ Detección: lee `$XDG_CURRENT_DESKTOP` y `$DESKTOP_SESSION`. Usa "Explorer" como
 | `local_ip:v6` | Primera dirección IPv6 no loopback | Enumeración de interfaces de red |
 | `public_ip` | Dirección IP pública (requiere red) | Petición HTTP a una API pública |
 | `interfaces` | Lista de interfaces de red con direcciones MAC e IPs | Enumeración de interfaces de red |
+| `dns` | Servidores DNS configurados | Linux, Windows |
+| `wifi` | SSID, señal y frecuencia Wi-Fi | Linux, Windows |
 
 ### Módulo: `local_ip`
 
@@ -260,6 +294,23 @@ Interfaces: eth0 00:11:22:33:44:55 (192.168.1.42, fe80::211:22ff:fe33:4455)
 Interfaces: wlan0 AA:BB:CC:DD:EE:FF (10.0.0.5)
 ```
 
+### Módulo: `dns` y `wifi`
+
+Sondas de red opt-in:
+
+- `dns` imprime los servidores DNS configurados separados por comas.
+- `wifi` imprime SSID activo, señal (dBm), frecuencia e interfaz; los
+  caracteres de control y de override bidireccional se eliminan del SSID y del
+  nombre de interfaz antes de renderizar.
+
+```
+DNS: 1.1.1.1, 9.9.9.9
+WiFi: MyNetwork (wlan0) -52 dBm 5180 MHz
+```
+
+Ambas claves se ocultan con `--share` por defecto.
+
+## Módulos de Usuario y Sesión
 ## Módulos de Usuario y Sesión
 
 | Clave | Descripción | Fuente |

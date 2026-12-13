@@ -87,6 +87,27 @@ El módulo meteorológico basado en plugins también realiza llamadas a API exte
 | `plugin:github-stats` | Sí (si está instalado) | api.github.com |
 | Todos los demás módulos | No | N/A |
 
+## Modo share
+
+`--share` produce un informe plano `key: value` sin logo, iconos, colores ni
+layouts con cajas, para pegar en issues, chats o documentación. Oculta módulos
+identificativos por defecto: `user`, `hostname`/`host`, `header`, `local_ip`,
+`local_ip:v6`, `public_ip`, `interfaces`, la fila `palette` y toda la salida de
+plugins. Desde 1.0.6 también oculta `dns` y `wifi`.
+
+```bash
+xfetch --share
+xfetch --share --json
+xfetch --share --layout compact
+```
+
+`share_hide` añade claves exactas o los selectores de grupo `packages` (todas
+las claves `packages:<manager>`) y `plugin` (todas las claves de plugin); la
+lista integrada siempre se aplica. El modo share no ejecuta info plugins,
+config providers, efectos, animaciones de logo ni hooks `post_render` de capas,
+y desactiva el fetch de IP pública. Solo acepta `--json` y `--config`.
+
+## Comportamiento Multiplataforma
 ## Comportamiento Multiplataforma
 
 xfetch se adapta automáticamente al sistema operativo.
@@ -175,6 +196,37 @@ xfetch effects remove <nombre>    # eliminar un efecto
 
 Consulte la página [Efectos](effects.md) para conocer el protocolo completo, los campos de configuración y cómo escribir efectos personalizados.
 
+## Hooks de capas
+
+Las capas instaladas pueden participar en el fetch cuando se habilitan en
+`layers`:
+
+```jsonc
+{
+    "layers": [
+        {
+            "layer": "demo",
+            "hooks": ["pre_fetch", "post_render"],
+            "args": { "mode": "compact" },
+            "timeout_secs": 10
+        }
+    ]
+}
+```
+
+- `pre_fetch` reemplaza el config resuelto antes de las sondas y el render.
+- `post_render` reemplaza las líneas de contenido antes de efectos y salida.
+- Los hooks corren en orden de config; los fallos se informan y se saltan.
+- `pre_fetch` corre en renders normales, `--json`, `--get`, plantillas y
+  daemons; `post_render` solo en el dibujo de texto normal. Ninguno corre con
+  `--share`, en el preview de la TUI ni en `xfetch run --render`.
+- Una capa pre-fetch no puede reactivar la red ni deshabilitarse: `layers`,
+  `--no-color`, `--offline` y `--no-cache` del usuario siguen siendo
+  autoritativos.
+
+Ver [Capas](layers) para el protocolo y la guía de autor.
+
+## Automatización de la CLI
 ## Automatización de la CLI
 
 La referencia completa de comandos está en [Referencia de la CLI](cli.md). Los puntos de entrada más útiles para automatizar:
@@ -242,6 +294,14 @@ Los conteos de paquetes y las consultas de IP pública se almacenan en caché co
 | `XDG_CURRENT_DESKTOP` | Entorno de escritorio | Módulos del núcleo (`wm`) |
 | `DESKTOP_SESSION` | Nombre de la sesión de escritorio | Módulos del núcleo (`wm`) |
 | `XFETCH_PLUGIN_REPO` | URL del repositorio de plugins | Instalación de plugins |
+| `XFETCH_PLUGIN_DEV_DIR` | Directorio de desarrollo de plugins | Descubrimiento de plugins |
+| `XFETCH_LAYER_REPO` | Repositorio de fallback de capas | Instalación de capas |
+| `XFETCH_LAYER_INDEX` | URL o ruta del catálogo de enrutamiento | Descubrimiento de capas |
+| `XFETCH_LAYER_DEV_DIR` | Directorio de desarrollo de capas | Descubrimiento de capas |
+| `XFETCH_BACKUP_PASSPHRASE` | Passphrase de backups cifrados | `config backup`/`restore` |
+| `XFETCH_WASM_LOG_LEVEL` | Umbral de logs de invitados wasm (`off`..`debug`) | Runtime wasm |
+| `XFETCH_THEME_INDEX` / `XFETCH_LOGOS_URL` | Overrides de registro de temas y catálogo de logos | Comandos de tema/logo |
+| `XFETCH_UPDATE_API` | Endpoint de GitHub para updates | `xfetch update` || `XFETCH_PLUGIN_REPO` | URL del repositorio de plugins | Instalación de plugins |
 | `XFETCH_PLUGIN_DEV_DIR` | Directorio de desarrollo de plugins | Descubrimiento de plugins |
 | `GITHUB_USER` | Nombre de usuario de GitHub | Plugin github-stats |
 | `GH_TOKEN` / `GITHUB_TOKEN` | Token de GitHub para elevar el límite de la API de actualizaciones | `xfetch update` |

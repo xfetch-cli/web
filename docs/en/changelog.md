@@ -1,10 +1,56 @@
 # Changelog
 
-## Unreleased · v1.0.5
 
-- **TUI:** added `xfetch --tui` with live preview, themes/layouts/modules/share editing, addon activation, per-module labels/icons/colors/formats and extension resource editing.
-- **Admin API:** plugins, effects and commands answer `describe`; config providers expose editable resources (`describe`/`apply`). The TUI uses the extension resource API to edit sub-configs in isolation.
-- **Security and reliability:** confined restores, validated themes, SHA-256-required wasm downloads, HTTPS catalogs, cosign verification when available, atomic/locked cache and safer daemon PID checks.
+
+## v1.0.7 · Prebuilt addon installs and fail-closed updates · 2026-12-10
+
+- Remote addon installs and updates prefer published prebuilt artifacts:
+  wasm addons use `artifact_url` + `sha256`, native addons use per-target URLs
+  and digests from `xfetch-artifacts.json`.
+- `install --all` downloads prebuilt artifacts by default, keeps going after
+  individual failures and prints installed/already-installed/not-installed
+  summaries; `--source` builds from source and `--prebuilt` requires an
+  artifact.
+- Addon updates are fail-closed: prebuilt metadata or SHA-256 errors keep the
+  installed version and exit non-zero instead of silently rebuilding from an
+  unpinned source. Source fallbacks pin the catalog `ref`.
+- Switching runtimes removes the stale artifact, update backups snapshot both
+  runtimes, catalog install names are validated, and `install --all` rejects
+  `--repo`.
+- Addon progress and warnings go to stderr when `--json` is set, so stdout
+  stays one JSON document. Windows prebuilt artifacts use portable names.
+
+## v1.0.6 · Layers, extended modules and Android · 2026-12-07
+
+- New **layers**: complete installable features invoked as
+  `xfetch <name> [args...]`, managed with `xfetch layer ...` and routed through
+  the ordered `xfetch-layers/catalog` (`dev` first). Layers support native and
+  wasm runtimes, `describe`, and opt-in `pre_fetch`/`post_render` hooks.
+- Extended core modules from sinf 0.1.1: `cpu:temp`, `cpu:power`,
+  `disk:health`, `disk:io`, `disk:inodes`, `dns` and `wifi`. Extra probes run
+  only when the module is configured; `--share` hides `dns` and `wifi`.
+- The TUI lists installed layers and their hooks; `layer info` runs the layer
+  `describe` operation.
+- Android support in `install.sh`: Termux and proot-distro detection, guest
+  package managers, rustup fallback and wasm disabled by default on Android.
+- X Linux is detected separately and uses `xpm` for build dependencies and the
+  Rust package; it never falls back to pacman.
+
+## v1.0.5 · TUI, admin API and share mode · 2026-12-03
+
+- **Share mode:** `--share` prints a plain `key: value` report without logo,
+  icons, colors or boxed layouts and hides identifying modules by default;
+  `share_hide` adds exclusions and `--share --json` filters the JSON output.
+- **TUI:** `--tui` opens a JSONC-aware full-screen editor with live preview,
+  themes/layouts/modules/share editing, addon activation, per-module
+  labels/icons/colors/formats, Custom-X/Advanced settings and extension
+  resource editing.
+- **Admin API:** plugins, effects and commands answer `describe`; config
+  providers expose editable resources (`describe`/`apply`).
+- **Security and reliability:** confined restores, validated themes,
+  SHA-256-required wasm downloads, HTTPS catalogs, cosign verification when
+  available, atomic/locked cache and validated daemon PIDs.
+
 
 ## v1.0.4 · Wide-character layout fix · 2026-11-07
 

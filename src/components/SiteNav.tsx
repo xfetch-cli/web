@@ -20,12 +20,13 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/previews", label: "Previews" },
   { href: "/#config", label: "Configure", section: "config" },
   { href: "/#plugins", label: "Plugins", section: "plugins" },
+  { href: "/#layers", label: "Layers", section: "layers" },
   { href: "/#roadmap", label: "Roadmap", section: "roadmap" },
   { href: "/docs", label: "Docs" },
 ];
 
 // DOM order, not nav order, so the active link follows the page.
-const SECTION_IDS = ["install", "features", "terminal", "layouts", "config", "plugins", "roadmap"];
+const SECTION_IDS = ["install", "features", "terminal", "layouts", "config", "plugins", "layers", "roadmap"];
 
 const themeListeners = new Set<() => void>();
 

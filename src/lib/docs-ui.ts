@@ -11,6 +11,7 @@ export const LANG_META: Record<string, string> = {
 export const GROUP_KEYS = [
   "start",
   "reference",
+  "layers",
   "plugins",
   "extensions",
   "effects",
@@ -24,6 +25,7 @@ export const GROUP_DESCRIPTIONS: Record<string, Record<GroupKey, string>> = {
   en: {
     start: "Install xfetch and run it for the first time.",
     reference: "Configuration, modules, layouts, themes and customization.",
+    layers: "Installable layer features, authoring guides and official layer repositories.",
     plugins: "Official plugins and the WebAssembly guest runtime.",
     extensions: "Extensions that hook into the config, layout and render pipeline.",
     effects: "Frame effects applied over the rendered output.",
@@ -33,6 +35,7 @@ export const GROUP_DESCRIPTIONS: Record<string, Record<GroupKey, string>> = {
   es: {
     start: "Instalá xfetch y ejecutalo por primera vez.",
     reference: "Configuración, módulos, layouts, temas y personalización.",
+    layers: "Capas instalables, guías de autoría y repositorios oficiales de capas.",
     plugins: "Plugins oficiales y el runtime de invitados WebAssembly.",
     extensions: "Extensiones que se enganchan en config, layout y render.",
     effects: "Efectos de cuadro aplicados sobre la salida renderizada.",
@@ -42,6 +45,7 @@ export const GROUP_DESCRIPTIONS: Record<string, Record<GroupKey, string>> = {
   de: {
     start: "xfetch installieren und zum ersten Mal ausführen.",
     reference: "Konfiguration, Module, Layouts, Themes und Anpassung.",
+    layers: "Installierbare Layer-Features, Autorenleitfäden und offizielle Layer-Repositories.",
     plugins: "Offizielle Plugins und die WebAssembly-Gastlaufzeit.",
     extensions: "Erweiterungen für Konfiguration, Layout und Render-Pipeline.",
     effects: "Frame-Effekte auf der gerenderten Ausgabe.",
@@ -54,6 +58,7 @@ export const GROUP_LABELS: Record<string, Record<GroupKey, string>> = {
   en: {
     start: "Getting Started",
     reference: "Reference",
+    layers: "Layers",
     plugins: "Plugins",
     extensions: "Extensions",
     effects: "Effects",
@@ -63,6 +68,7 @@ export const GROUP_LABELS: Record<string, Record<GroupKey, string>> = {
   es: {
     start: "Primeros Pasos",
     reference: "Referencia",
+    layers: "Capas",
     plugins: "Plugins",
     extensions: "Extensiones",
     effects: "Efectos",
@@ -72,6 +78,7 @@ export const GROUP_LABELS: Record<string, Record<GroupKey, string>> = {
   de: {
     start: "Erste Schritte",
     reference: "Referenz",
+    layers: "Layer",
     plugins: "Plugins",
     extensions: "Erweiterungen",
     effects: "Effekte",

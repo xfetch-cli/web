@@ -1,6 +1,6 @@
 # Modules
 
-xfetch provides 23 built-in modules and supports unlimited custom modules through its plugin system. Modules are the individual pieces of information displayed in the output.
+xfetch provides 33 built-in module keys and supports unlimited custom modules through its plugin system. Modules are the individual pieces of information displayed in the output.
 
 ## Core System Modules
 
@@ -55,10 +55,15 @@ Uptime: 14 days, 6 hours, 42 mins
 | Key | Description | Source |
 |-----|-------------|--------|
 | `cpu` | CPU model, core count, and frequency | sysinfo crate |
+| `cpu:temp` | CPU temperature from hwmon/thermal zones | Linux |
+| `cpu:power` | CPU package power from RAPL/hwmon | Linux |
 | `gpu` | GPU model(s) | Platform-specific command |
 | `memory` | RAM usage: used / total | sysinfo crate |
 | `swap` | Swap usage: used / total | sysinfo crate |
 | `disk` | First disk: used / total / filesystem | sysinfo crate |
+| `disk:health` | SMART health of the first disk | Linux, Windows |
+| `disk:io` | I/O counters of the first disk | Linux, Windows |
+| `disk:inodes` | Inode usage of the first disk | Linux |
 | `battery` | Battery percentage and status | Platform-specific file/command |
 
 ### Module: `cpu`
@@ -71,6 +76,18 @@ CPU: Apple M3 Pro (11)
 CPU: AMD Ryzen 9 7950X (16) @ 4.50 GHz
 ```
 
+### Module: `cpu:temp` and `cpu:power`
+
+Opt-in Linux probes for CPU thermal and power data, read from hwmon, thermal
+zones and RAPL. Values are collected only when the key is present in
+`modules`.
+
+```
+CPU temp: 47.0 °C
+CPU power: 15.2 W
+```
+
+### Module: `gpu`
 ### Module: `gpu`
 
 Displays GPU model(s). Multiple GPUs are joined with " / ".
@@ -116,6 +133,22 @@ Disk: 120.5 GiB / 256 GiB (47%) - ext4
 Disk: 0.00 GiB / 3.87 GiB (0%) - overlay
 ```
 
+### Module: `disk:health`, `disk:io` and `disk:inodes`
+
+Opt-in probes for the first disk:
+
+- `disk:health` reports SMART health, temperature, wear level and power-on
+  hours when the platform/driver exposes them (`N/A` otherwise).
+- `disk:io` reports lifetime read/written counters.
+- `disk:inodes` reports inode usage (`used / total (percent)`).
+
+```
+Disk health: Healthy · 38.0 °C · 4% wear · 1200 h
+Disk I/O: 512.00 GiB read / 340.50 GiB written
+Disk inodes: 1.2M / 7.8M (15%)
+```
+
+### Module: `battery`
 ### Module: `battery`
 
 Displays battery percentage and charging status.
@@ -222,6 +255,8 @@ Detection: reads `$XDG_CURRENT_DESKTOP` and `$DESKTOP_SESSION`. Falls back to "E
 | `local_ip:v6` | First non-loopback IPv6 address | Network interface enumeration |
 | `public_ip` | Public IP address (requires network) | HTTP request to public API |
 | `interfaces` | Network interface list with MAC addresses and IPs | Network interface enumeration |
+| `dns` | Configured DNS servers | Linux, Windows |
+| `wifi` | Wireless SSID, signal and frequency | Linux, Windows |
 
 ### Module: `local_ip`
 
@@ -260,6 +295,23 @@ Interfaces: eth0 00:11:22:33:44:55 (192.168.1.42, fe80::211:22ff:fe33:4455)
 Interfaces: wlan0 AA:BB:CC:DD:EE:FF (10.0.0.5)
 ```
 
+### Module: `dns` and `wifi`
+
+Opt-in network probes:
+
+- `dns` prints the configured DNS servers separated by commas.
+- `wifi` prints the active wireless SSID, signal (dBm), frequency and
+  interface; control and bidirectional-override characters are stripped from
+  SSIDs and interface names before rendering.
+
+```
+DNS: 1.1.1.1, 9.9.9.9
+WiFi: MyNetwork (wlan0) -52 dBm 5180 MHz
+```
+
+Both keys are hidden by `--share` by default.
+
+## User and Session Modules
 ## User and Session Modules
 
 | Key | Description | Source |

@@ -7,6 +7,7 @@ import Hero from "@/components/landing/Hero";
 import InstallSection from "@/components/landing/InstallSection";
 import LandingEffects from "@/components/landing/LandingEffects";
 import LayoutExplorer from "@/components/landing/LayoutExplorer";
+import LayersSection from "@/components/landing/LayersSection";
 import ModuleExplorer from "@/components/landing/ModuleExplorer";
 import PluginSection from "@/components/landing/PluginSection";
 import RoadmapSection from "@/components/landing/RoadmapSection";
@@ -30,6 +31,7 @@ export default function Home() {
         <LayoutExplorer />
         <ConfigBuilder />
         <PluginSection />
+        <LayersSection />
         <UsageSection />
         <RoadmapSection />
         <UninstallSection />

@@ -59,7 +59,11 @@ JSONC extends standard JSON by allowing C-style (`//`) and C++-style (`/* */`) c
     "disable_ip_fetching": false,
     "disable_cache": false,
     "logo_animation": null,
-    "info_plugins": []
+    "info_plugins": [],
+    "effects": [],
+    "layers": [],
+    "share_hide": ["user"],
+    "logo_colors": ["Magenta", "Cyan"]
 }
 ```
 
@@ -105,6 +109,10 @@ JSONC extends standard JSON by allowing C-style (`//`) and C++-style (`/* */`) c
 | `daemon_live_reload` | `boolean` | `false` | Hot-reload the config in live daemon mode |
 | `custom_x` | `object` or `null` | `null` | Border templates for the `custom-x` layout |
 | `effects` | `object`, `array` or `null` | `null` | Intro effects applied to the content lines |
+| `layers` | `array` | `[]` | Enabled layers and the fetch hooks they run |
+| `share_hide` | `array` | `[]` | Extra module keys hidden by `--share` in addition to the default sensitive set |
+| `logo_colors` | `array` or `null` | `null` | Per-row logo colors; row `i` uses `logo_colors[i % len]` and this wins over `logo_color` |
+| `logo_kitty_transfer` | `string` or `null` | `"inline"` | Kitty image transport: `inline` (graphics escape) or `file` (temporary file); ignored outside Kitty |
 
 ### Default Modules
 
@@ -324,6 +332,35 @@ The `config_providers` field allows config-level extensions to modify the config
 | `timeout_secs` | `number` or `null` | Optional per-extension timeout in seconds |
 
 Extensions communicate via stdin/stdout JSON, receiving the fully resolved config and returning a modified version. See [Extensions](extensions) for details.
+
+## Layers and Fetch Hooks
+
+The `layers` array enables installed layers to run opt-in hooks. Installing a
+layer makes its top-level commands available; hooks only run when listed here.
+
+```jsonc
+{
+    "layers": [
+        {
+            "layer": "demo",
+            "hooks": ["pre_fetch", "post_render"],
+            "args": { "mode": "compact" },
+            "timeout_secs": 10
+        }
+    ]
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `layer` | `string` | Installed layer name (`xfetch-layer-<name>`). |
+| `hooks` | `array` | `pre_fetch` (replace the resolved config) and/or `post_render` (replace rendered lines). |
+| `args` | `object` or `null` | Free-form arguments passed to the layer. |
+| `timeout_secs` | `number` or `null` | Safety net for native layers; `0` disables the core-side cap. Wasm layers keep their manifest limit. |
+
+Hooks run in config order; a failing or invalid hook is reported and skipped.
+`pre_fetch` and `post_render` never run for `--share`, the TUI preview or
+`xfetch run --render`. See [Layers](layers) for the protocol.
 
 ## Config File Locations by Platform
 

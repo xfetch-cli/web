@@ -124,6 +124,14 @@ The extension returns the entire modified config. Unchanged fields should be pre
 
 Errors should be printed to stderr. The process should exit with a non-zero status code. xfetch will skip the extension and continue with the current config if an error occurs.
 
+### Admin operations and resources
+
+Requests may carry `operation: "apply"` (default) or `operation: "describe"`,
+plus an optional `admin` object. In `describe` mode a config provider can return
+`resources: [{ id, name, path, kind, writable, metadata }]`; the TUI uses those
+resources to edit sub-configs in isolation and calls `apply` with a resource id
+when the user saves. Requests without these fields keep working unchanged.
+
 ## Available Extensions
 
 | Extension | Description |
@@ -135,9 +143,10 @@ Errors should be printed to stderr. The process should exit with a non-zero stat
 
 | Extension | Language | Description |
 |-----------|----------|-------------|
-| `wasm-night-mode` | Rust | Disables colors outside the daytime window |
-| `wasm-updates-footer` | Go | Appends the pending package-update count to the footer |
-| `wasm-lang-labels` | Python component | Localizes module labels from `LANG`/`LC_ALL` |
+| [theme-sync](extensions/theme-sync) | Rust | Applies the active equisdots palette at runtime |
+| [wasm-night-mode](extensions/wasm-night-mode) | Rust | Disables colors outside the daytime window |
+| [wasm-updates-footer](extensions/wasm-updates-footer) | Go | Appends the pending package-update count to the footer |
+| [wasm-lang-labels](extensions/wasm-lang-labels) | Python component | Localizes module labels from `LANG`/`LC_ALL` |
 
 ## Directories
 

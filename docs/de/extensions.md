@@ -122,7 +122,16 @@ Die Erweiterung gibt die gesamte modifizierte Konfiguration zurück. Unveränder
 
 ### Fehlerbehandlung
 
-Fehler sollten auf stderr ausgegeben werden. Der Prozess sollte mit einem Status ungleich null beendet werden. xfetch überspringt die Erweiterung und fahrt mit der aktuellen Konfiguration fort, wenn ein Fehler auftritt.
+Fehler sollten auf stderr ausgegeben werden. Der Prozess sollte mit einem Status ungleich null beendet werden. xfetch überspringt die Erweiterung und fährt mit der aktuellen Konfiguration fort, wenn ein Fehler auftritt.
+
+### Admin-Operationen und Ressourcen
+
+Requests können `operation: "apply"` (Standard) oder `operation: "describe"`
+tragen, plus ein optionales `admin`-Objekt. Im `describe`-Modus kann ein
+Config-Provider `resources: [{ id, name, path, kind, writable, metadata }]`
+zurückgeben; die TUI nutzt diese Ressourcen zur isolierten Bearbeitung von
+Sub-Configs und ruft `apply` mit einer Ressourcen-ID beim Speichern auf.
+Requests ohne diese Felder funktionieren unverändert.
 
 ## Verfugbare Erweiterungen
 
@@ -135,9 +144,10 @@ Fehler sollten auf stderr ausgegeben werden. Der Prozess sollte mit einem Status
 
 | Erweiterung | Sprache | Beschreibung |
 |-------------|---------|--------------|
-| `wasm-night-mode` | Rust | Deaktiviert Farben ausserhalb des Tagesfensters |
-| `wasm-updates-footer` | Go | Hängt die Anzahl ausstehender Updates an die Fusszeile an |
-| `wasm-lang-labels` | Python-Komponente | Übersetzt Modul-Labels anhand von `LANG`/`LC_ALL` |
+| [theme-sync](extensions/theme-sync) | Rust | Wendet die aktive equisdots-Palette zur Laufzeit an |
+| [wasm-night-mode](extensions/wasm-night-mode) | Rust | Deaktiviert Farben ausserhalb des Tagesfensters |
+| [wasm-updates-footer](extensions/wasm-updates-footer) | Go | Hängt die Anzahl ausstehender Updates an die Fusszeile an |
+| [wasm-lang-labels](extensions/wasm-lang-labels) | Python-Komponente | Übersetzt Modul-Labels anhand von `LANG`/`LC_ALL` |
 
 ## Verzeichnisse
 

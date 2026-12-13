@@ -146,15 +146,16 @@ Los efectos deben escribir los errores en stderr y salir con un código de estad
 
 | Efecto | Descripción |
 |--------|-------------|
-| `decrypt` | Revela cada línea desde glifos codificados hasta su texto real (decodificación suave). Valores por defecto: `duration_ms` 1500, `fps` 30. |
-| `glitch` | Parpadeo codificado entrecortado con ráfagas de corrupción, franjas horizontales y filas caídas. Valores por defecto: `duration_ms` 800, `fps` 30. Mantiene intactas las secuencias de escape ANSI. |
+| [decrypt](effects/decrypt) | Revela cada línea desde glifos codificados hasta su texto real (decodificación suave). Valores por defecto: `duration_ms` 1500, `fps` 30. |
+| [glitch](effects/glitch) | Parpadeo codificado entrecortado con ráfagas de corrupción, franjas horizontales y filas caídas. Valores por defecto: `duration_ms` 800, `fps` 30. Mantiene intactas las secuencias de escape ANSI. |
 
 ### Efectos WebAssembly
 
-`wasm-matrix` (Rust) y `wasm-python-pulse` (componente Python) son efectos
+[wasm-matrix](effects/wasm-matrix) (Rust) y
+[wasm-python-pulse](effects/wasm-python-pulse) (componente Python) son efectos
 WebAssembly que generan fotogramas igual que los nativos; sus manifiestos
-declaran los limites de ejecución. Consulta la referencia de invitados
-WebAssembly en el repositorio xfetch (`docs/WASM.md`).
+declaran los límites de ejecución. Consulta [Invitados WebAssembly](wasm) y la
+[documentación del repo de efectos](https://github.com/xfetch-cli/effects/tree/main/docs).
 
 ## Escritura de Efectos Personalizados
 

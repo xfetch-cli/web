@@ -267,7 +267,7 @@ function drawScreen(
   ctx.textAlign = "right";
   ctx.font = `500 15px ${MONO}`;
   ctx.fillStyle = "rgba(152,162,184,0.6)";
-  ctx.fillText("v1.0.4", wx + ww - 24, wy + 31);
+  ctx.fillText("v1.0.7", wx + ww - 24, wy + 31);
   ctx.textAlign = "left";
 
   // Window terminal content

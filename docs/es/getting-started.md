@@ -4,6 +4,8 @@ xfetch es una herramienta de obtención de información del sistema multiplatafo
 
 ## Instalación Rápida
 
+> La cobertura completa por plataforma, verificación de firmas y comandos de gestores están en [Instalación](installation.md).
+
 ### Linux y macOS
 
 ```bash
@@ -133,6 +135,8 @@ La referencia completa está en [Referencia de la CLI](cli.md). Esta sección li
 | `--logo <id>` | Id del logo (ej., `arch`, `windows-11`) a usar con `--gen-config` (requiere acceso de red al catálogo de logos) |
 | `--list-layouts` / `--list-modules` | Mostrar layouts y claves de módulo aceptados |
 | `--json` | Salida legible por máquina con `schema_version: 1` |
+| `--share` | Informe plano para compartir, ocultando módulos sensibles por defecto |
+| `--tui` | Abrir el editor interactivo de configuración (solo TTY) |
 | `--get <claves>` | Mostrar solo las claves de módulo indicadas |
 | `--modules <lista>` / `--only <lista>` | Sobrescribir la lista de módulos renderizados |
 | `--theme <nombre>` | Sobrescribir el tema en tiempo de ejecución |
@@ -151,6 +155,21 @@ La referencia completa está en [Referencia de la CLI](cli.md). Esta sección li
 | `--daemon-live-stop` | Detener el daemon en vivo en ejecución |
 | `--daemon-live-reload` | Forzar recarga en caliente en el daemon en vivo |
 
+### Subcomandos de capas
+
+```
+xfetch layer install <nombre>     Instala una capa (catálogo, ruta o URL)
+xfetch layer list                 Lista capas instaladas
+xfetch layer search <consulta>    Busca en el catálogo enrutado de capas
+xfetch layer info <nombre>        Muestra metadatos y hooks
+xfetch layer remove <nombre>      Elimina una capa instalada
+xfetch <nombre> [args...]         Ejecuta la capa instalada directamente
+```
+
+Un nombre simple se resuelve con `xfetch-layers/catalog` (`dev` primero). Ver
+[Capas](layers.md) para hooks del fetch y el protocolo.
+
+### Subcomandos de Plugins
 ### Subcomandos de Plugins
 
 ```

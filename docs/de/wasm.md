@@ -1,6 +1,6 @@
 # WebAssembly-Gaeste
 
-Plugins, Effekte und Erweiterungen koennen WebAssembly-Artefakte statt nativer Programme sein. Der Core erkennt sie an der Binaerkopfzeile, fuehrt sie in einer wasmtime-Sandbox aus und behaelt dasselbe JSON-Protokoll, sodass Konfiguration, Auflistung, Timeouts und Installationsbefehle identisch funktionieren.
+Plugins, Effekte, Erweiterungen, Commands und Layer können WebAssembly-Artefakte statt nativer Programme sein. Der Core erkennt sie an der Binaerkopfzeile, fuehrt sie in einer wasmtime-Sandbox aus und behaelt dasselbe JSON-Protokoll, sodass Konfiguration, Auflistung, Timeouts und Installationsbefehle identisch funktionieren.
 
 ## Gast-Formen
 
@@ -18,6 +18,8 @@ Die Erkennung erfolgt inhaltlich: die ersten acht Bytes unterscheiden Core-Modul
 xfetch plugin install ./plugins/wasm-pacman
 xfetch effects install ./effects/wasm-matrix
 xfetch extension install ./extensions/wasm-night-mode
+xfetch command install ./commands/github
+xfetch layer install ./layers/demo
 
 # Vorgebautes Artefakt von einer URL
 xfetch plugin install https://example.com/releases/plugin.wasm
@@ -89,7 +91,7 @@ xfetch wasm run ./plugin.wasm --request-file req.json --kind plugin --timeout 30
 xfetch wasm wit                                    # Komponenten-Vertrag
 ```
 
-`wasm run` akzeptiert `--request` oder `--request-file`, ein optionales `--kind` (`plugin`, `effect` oder `extension`, Standard `plugin`) und ein `--timeout` in Sekunden, das das Manifest-Limit ueberschreibt.
+`wasm run` akzeptiert `--request` oder `--request-file`, ein optionales `--kind` (`plugin`, `effect`, `extension`, `command` oder `layer`, Standard `plugin`) und ein `--timeout` in Sekunden, das das Manifest-Limit ueberschreibt.
 
 ## Logs
 

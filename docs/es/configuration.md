@@ -59,7 +59,11 @@ JSONC extiende JSON estándar permitiendo comentarios de estilo C (`//`) y C++ (
     "disable_ip_fetching": false,
     "disable_cache": false,
     "logo_animation": null,
-    "info_plugins": []
+    "info_plugins": [],
+    "effects": [],
+    "layers": [],
+    "share_hide": ["user"],
+    "logo_colors": ["Magenta", "Cyan"]
 }
 ```
 
@@ -105,6 +109,10 @@ JSONC extiende JSON estándar permitiendo comentarios de estilo C (`//`) y C++ (
 | `daemon_live_reload` | `boolean` | `false` | Recarga en caliente de la configuración en modo daemon en vivo |
 | `custom_x` | `object` o `null` | `null` | Plantillas de borde para el diseño `custom-x` |
 | `effects` | `object`, `array` o `null` | `null` | Efectos de introducción aplicados a las líneas de contenido |
+| `layers` | `array` | `[]` | Capas habilitadas y los hooks del fetch que ejecutan |
+| `share_hide` | `array` | `[]` | Claves de módulo extra que oculta `--share` además del conjunto sensible por defecto |
+| `logo_colors` | `array` o `null` | `null` | Colores del logo por fila; la fila `i` usa `logo_colors[i % len]` y gana sobre `logo_color` |
+| `logo_kitty_transfer` | `string` o `null` | `"inline"` | Transporte de imagen Kitty: `inline` (escape gráfico) o `file` (archivo temporal); se ignora fuera de Kitty |
 
 ### Módulos Predeterminados
 
@@ -324,6 +332,37 @@ El campo `config_providers` permite que extensiones a nivel de configuración mo
 | `timeout_secs` | `number` o `null` | Tiempo de espera opcional por extensión en segundos |
 
 Las extensiones se comunican mediante stdin/stdout JSON, recibiendo la configuración completamente resuelta y devolviendo una versión modificada. Consulte [Extensiones](extensions) para más detalles.
+
+## Capas y hooks del fetch
+
+El array `layers` habilita capas instaladas para ejecutar hooks opt-in.
+Instalar una capa hace disponibles sus comandos de nivel superior; los hooks
+solo corren si se listan aquí.
+
+```jsonc
+{
+    "layers": [
+        {
+            "layer": "demo",
+            "hooks": ["pre_fetch", "post_render"],
+            "args": { "mode": "compact" },
+            "timeout_secs": 10
+        }
+    ]
+}
+```
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `layer` | `string` | Nombre de la capa instalada (`xfetch-layer-<nombre>`). |
+| `hooks` | `array` | `pre_fetch` (reemplaza el config resuelto) y/o `post_render` (reemplaza las líneas renderizadas). |
+| `args` | `object` o `null` | Argumentos libres pasados a la capa. |
+| `timeout_secs` | `number` o `null` | Red de seguridad para capas nativas; `0` desactiva el límite del core. Las capas wasm mantienen el límite del manifiesto. |
+
+Los hooks corren en orden de configuración; un hook fallido o inválido se
+informa y se salta. `pre_fetch` y `post_render` nunca corren con `--share`, en
+el preview de la TUI ni en `xfetch run --render`. Ver [Capas](layers) para el
+protocolo.
 
 ## Ubicaciones del Archivo de Configuración por Plataforma
 

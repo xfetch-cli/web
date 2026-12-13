@@ -1,6 +1,6 @@
 # Module
 
-xfetch bietet 23 eingebaute Module und unterstutzt unbegrenzt viele benutzerdefinierte Module durch sein Plugin-System. Module sind die einzelnen Informationsstucke, die in der Ausgabe angezeigt werden.
+xfetch bietet 33 eingebaute Modulschlüssel und unterstützt unbegrenzt viele benutzerdefinierte Module durch sein Plugin-System. Module sind die einzelnen Informationsstucke, die in der Ausgabe angezeigt werden.
 
 ## Kernsystemmodule
 
@@ -55,10 +55,15 @@ Uptime: 14 days, 6 hours, 42 mins
 | Schlussel | Beschreibung | Quelle |
 |-----|-------------|--------|
 | `cpu` | CPU-Modell, Kernanzahl und Taktfrequenz | sysinfo Crate |
+| `cpu:temp` | CPU-Temperatur aus hwmon/thermal | Linux |
+| `cpu:power` | CPU-Paketleistung aus RAPL/hwmon | Linux |
 | `gpu` | GPU-Modell(e) | Plattformspezifischer Befehl |
 | `memory` | RAM-Nutzung: verwendet / gesamt | sysinfo Crate |
 | `swap` | Swap-Nutzung: verwendet / gesamt | sysinfo Crate |
 | `disk` | Erste Festplatte: verwendet / gesamt / Dateisystem | sysinfo Crate |
+| `disk:health` | SMART-Gesundheit der ersten Festplatte | Linux, Windows |
+| `disk:io` | I/O-Zähler der ersten Festplatte | Linux, Windows |
+| `disk:inodes` | Inode-Nutzung der ersten Festplatte | Linux |
 | `battery` | Akkuprozentsatz und -status | Plattformspezifische Datei/Befehl |
 
 ### Modul: `cpu`
@@ -71,6 +76,17 @@ CPU: Apple M3 Pro (11)
 CPU: AMD Ryzen 9 7950X (16) @ 4.50 GHz
 ```
 
+### Modul: `cpu:temp` und `cpu:power`
+
+Opt-in-Linux-Probes für CPU-Temperatur und -Leistung aus hwmon, Thermal Zones
+und RAPL. Werte werden nur gesammelt, wenn der Schlüssel in `modules` steht.
+
+```
+CPU temp: 47.0 °C
+CPU power: 15.2 W
+```
+
+### Modul: `gpu`
 ### Modul: `gpu`
 
 Zeigt GPU-Modell(e) an. Mehrere GPUs werden mit " / " verbunden.
@@ -116,6 +132,22 @@ Disk: 120.5 GiB / 256 GiB (47%) - ext4
 Disk: 0.00 GiB / 3.87 GiB (0%) - overlay
 ```
 
+### Modul: `disk:health`, `disk:io` und `disk:inodes`
+
+Opt-in-Probes für die erste Festplatte:
+
+- `disk:health` meldet SMART-Gesundheit, Temperatur, Wear-Level und
+  Power-on-Stunden, wenn Plattform/Treiber sie liefern (`N/A` sonst).
+- `disk:io` meldet Lebenszeit-Lese-/Schreibzähler.
+- `disk:inodes` meldet Inode-Nutzung (`verwendet / gesamt (Prozent)`).
+
+```
+Disk health: Healthy · 38.0 °C · 4% wear · 1200 h
+Disk I/O: 512.00 GiB read / 340.50 GiB written
+Disk inodes: 1.2M / 7.8M (15%)
+```
+
+### Modul: `battery`
 ### Modul: `battery`
 
 Zeigt Akkuprozentsatz und Ladestatus an.
@@ -222,6 +254,8 @@ Erkennung: Liest `$XDG_CURRENT_DESKTOP` und `$DESKTOP_SESSION`. Fallback auf "Ex
 | `local_ip:v6` | Erste Nicht-Loopback-IPv6-Adresse | Netzwerkschnittstellen-Aufzahlung |
 | `public_ip` | Offentliche IP-Adresse (erfordert Netzwerk) | HTTP-Anfrage an offentliche API |
 | `interfaces` | Netzwerkschnittstellenliste mit MAC-Adressen und IPs | Netzwerkschnittstellen-Aufzahlung |
+| `dns` | Konfigurierte DNS-Server | Linux, Windows |
+| `wifi` | WLAN-SSID, Signal und Frequenz | Linux, Windows |
 
 ### Modul: `local_ip`
 
@@ -260,6 +294,23 @@ Interfaces: eth0 00:11:22:33:44:55 (192.168.1.42, fe80::211:22ff:fe33:4455)
 Interfaces: wlan0 AA:BB:CC:DD:EE:FF (10.0.0.5)
 ```
 
+### Modul: `dns` und `wifi`
+
+Opt-in-Netzwerk-Probes:
+
+- `dns` gibt die konfigurierten DNS-Server durch Kommas getrennt aus.
+- `wifi` gibt aktive WLAN-SSID, Signal (dBm), Frequenz und Schnittstelle aus;
+  Steuer- und Bidirectional-Override-Zeichen werden vor dem Rendern aus SSID
+  und Schnittstellennamen entfernt.
+
+```
+DNS: 1.1.1.1, 9.9.9.9
+WiFi: MyNetwork (wlan0) -52 dBm 5180 MHz
+```
+
+Beide Schlüssel werden von `--share` standardmäßig ausgeblendet.
+
+## Benutzer- und Sitzungsmodule
 ## Benutzer- und Sitzungsmodule
 
 | Schlussel | Beschreibung | Quelle |

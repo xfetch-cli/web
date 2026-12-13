@@ -124,6 +124,15 @@ La extensión devuelve la configuración completa modificada. Los campos no modi
 
 Los errores deben imprimirse en stderr. El proceso debe salir con un código de estado distinto de cero. xfetch omitirá la extensión y continuará con la configuración actual si ocurre un error.
 
+### Operaciones de administración y recursos
+
+Los requests pueden llevar `operation: "apply"` (default) o
+`operation: "describe"`, más un objeto opcional `admin`. En modo `describe` un
+config provider puede devolver `resources: [{ id, name, path, kind, writable,
+metadata }]`; la TUI usa esos recursos para editar sub-configs de forma aislada
+y llama a `apply` con el id del recurso al guardar. Los requests sin estos
+campos siguen funcionando igual.
+
 ## Extensiones Disponibles
 
 | Extensión | Descripción |
@@ -135,9 +144,10 @@ Los errores deben imprimirse en stderr. El proceso debe salir con un código de 
 
 | Extension | Lenguaje | Descripción |
 |-----------|----------|-------------|
-| `wasm-night-mode` | Rust | Desactiva los colores fuera de la ventana diurna |
-| `wasm-updates-footer` | Go | Añade el número de actualizaciones pendientes al footer |
-| `wasm-lang-labels` | Componente Python | Traduce las etiquetas de módulos según `LANG`/`LC_ALL` |
+| [theme-sync](extensions/theme-sync) | Rust | Aplica la paleta activa de equisdots en runtime |
+| [wasm-night-mode](extensions/wasm-night-mode) | Rust | Desactiva los colores fuera de la ventana diurna |
+| [wasm-updates-footer](extensions/wasm-updates-footer) | Go | Añade el número de actualizaciones pendientes al footer |
+| [wasm-lang-labels](extensions/wasm-lang-labels) | Componente Python | Traduce las etiquetas de módulos según `LANG`/`LC_ALL` |
 
 ## Directorios
 
