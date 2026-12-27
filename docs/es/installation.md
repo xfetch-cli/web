@@ -11,7 +11,7 @@ dependencias del sistema, tras confirmación.
 - **bash** para el instalador Unix.
 - **curl** para el one-liner y rustup.
 - **git** para instalaciones desde fuente (no lo necesita el prebuilt).
-- **Rust/Cargo 1.97+** para compilar. Si falta, está incompleto o es viejo, el
+- **Rust/Cargo 1.98+** para compilar. Si falta, está incompleto o es viejo, el
   instalador puede instalarlo con rustup en el espacio del usuario.
 - **Compilador C**: `build-essential` (Debian/Ubuntu), `base-devel` (Arch/X
   Linux), `devel_basis` (openSUSE), Xcode Command Line Tools (macOS) o
@@ -64,7 +64,7 @@ El instalador detecta Android automáticamente:
   `pkg`.
 - **proot-distro:** detecta la distro invitada y usa su gestor (`apt`,
   `pacman`, `dnf`, `zypper`, `apk`, `xbps-install`, `emerge`, `eopkg`, `urpmi`,
-  `slapt-get` o `xpm`); si el paquete de la distro es anterior a Rust 1.97, cae
+  `slapt-get` o `xpm`); si el paquete de la distro es anterior a Rust 1.98, cae
   a rustup. proot-distro se detecta antes que Termux porque expone `pkg`.
 - Android desactiva wasm por defecto porque wasmtime puede ser inestable en
   algunos arm64. Usa `XFETCH_ANDROID_WASM=1` para activarlo.
@@ -96,6 +96,10 @@ cargo build --release
 cp target/release/xfetch ~/.local/bin/
 xfetch --gen-config
 ```
+
+Las builds desde fuente resuelven `sinf` 0.1.3 y los cuatro crates
+`xfetch-*-api` 0.3.3 desde crates.io; no hace falta un checkout hermano de
+`api` ni dependencias de ruta locales. La versión mínima de Rust es 1.98.0.
 
 ## Gestores de paquetes
 
@@ -132,7 +136,7 @@ bash install.sh --help              # todos los flags
 ```
 
 El instalador comprueba home escribible, espacio en disco y red, verifica Rust
-1.97+, clona y compila con `cargo build --release --locked`, instala en
+1.98+, clona y compila con `cargo build --release --locked`, instala en
 `~/.local/bin/`, crea `~/.config/xfetch/` y añade el directorio al PATH de bash,
 zsh o fish.
 
@@ -153,6 +157,16 @@ xfetch --gen-config --layout tree
 xfetch --gen-config --logo arch
 ```
 
+El binario del core no enlaza el runtime WebAssembly. Instala la capa opcional
+`wasm` si necesitas addons wasm o el tooling `wasm`:
+
+```bash
+xfetch install wasm          # alias de: xfetch layer install wasm
+```
+
+Sin la capa, los addons wasm muestran un aviso de instalación; los addons
+nativos no la necesitan.
+
 ## Verificar firmas de release
 
 Cada release publica `SHA256SUMS`. Desde v1.0.1 también incluye una firma
@@ -160,7 +174,7 @@ keyless de sigstore/cosign (`SHA256SUMS.bundle`) y una atestación de provenance
 de GitHub por archivo.
 
 ```bash
-VERSION=1.0.7
+VERSION=1.0.8
 ASSET="xfetch-${VERSION}-x86_64-unknown-linux-gnu.tar.gz"
 BASE="https://github.com/xfetch-cli/xfetch/releases/download/v${VERSION}"
 
@@ -204,9 +218,9 @@ xfetch update --rollback
 `update` detecta cómo se instaló el binario: las instalaciones prebuilt
 verifican y reemplazan in-place (guardando `xfetch.bak`), las de cargo ejecutan
 `cargo install xfetch-cli --force --locked`, las de fuente recompilan si el
-checkout existe, winget delega en `winget upgrade --id Xfetch-cli.Xfetch
---exact`, y las copias manuales nunca se reemplazan solas.
-`GH_TOKEN`/`GITHUB_TOKEN` elevan el rate limit de la API y
+checkout existe, winget delega en
+`winget upgrade --id Xfetch-cli.Xfetch --exact`, y las copias manuales nunca se
+reemplazan solas. `GH_TOKEN`/`GITHUB_TOKEN` elevan el rate limit de la API y
 `XFETCH_UPDATE_API` reemplaza el endpoint del release.
 
 ## Siguientes pasos

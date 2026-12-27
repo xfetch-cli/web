@@ -8,15 +8,20 @@ import { REPO_URL } from "./links";
 const CATALOG_REPO = "https://github.com/xfetch-layers/catalog";
 const LAYER_SDK_URL = "https://github.com/xfetch-cli/api/blob/main/docs/layer-sdk.md";
 
-const LAYER_COMMANDS = `# Install from the catalog
+const LAYER_COMMANDS = `# Install from the routed catalog (prebuilt when available)
 xfetch layer install dev
 
 # Commands ship with the layer
 xfetch dev project doctor
 xfetch git --short
-xfetch security inventory --help`;
+xfetch net summary
+xfetch security inventory --help
 
-type LayerName = "catalog" | "dev" | "git" | "security";
+# Optional WebAssembly guest runtime layer
+xfetch install wasm
+xfetch wasm inspect ./plugin.wasm`;
+
+type LayerName = "catalog" | "dev" | "git" | "net" | "security" | "wasm";
 
 type LayerEntry = {
   name: Exclude<LayerName, "catalog">;
@@ -33,16 +38,28 @@ const LAYERS: readonly LayerEntry[] = [
     commands: ["project", "tools", "review", "release", "summary", "check"],
   },
   {
+    name: "security",
+    role: "Offline assurance",
+    desc: "Offline inventory, OpenSSH-signed reports, snapshot comparison and file metadata.",
+    commands: ["inventory", "reports", "metadata"],
+  },
+  {
     name: "git",
     role: "Repository insight",
     desc: "Repository state, branches, tags, history, hygiene and multi-repo workspaces.",
     commands: ["state", "history", "hygiene", "workspaces"],
   },
   {
-    name: "security",
-    role: "Offline assurance",
-    desc: "Offline inventory, OpenSSH-signed reports, snapshot comparison and file metadata.",
-    commands: ["inventory", "reports", "metadata"],
+    name: "net",
+    role: "Local network toolkit",
+    desc: "Consolidated local network snapshot: interfaces, routes, neighbours, ports, DNS, traffic, firewall, wireless, review and reports.",
+    commands: ["summary", "interfaces", "routes", "neighbors", "ports", "dns", "traffic", "review"],
+  },
+  {
+    name: "wasm",
+    role: "WebAssembly guest runtime",
+    desc: "Sandboxed wasmtime runtime and tooling for .wasm plugins, effects, extensions, commands and layers, with manifest-declared capabilities and deny-by-default limits.",
+    commands: ["inspect", "run", "wit"],
   },
 ];
 
@@ -76,6 +93,19 @@ const GLYPHS: Record<LayerName, React.ReactNode> = {
       <path d="M9 11.6l2.1 2.1L15.4 9.5" />
     </>
   ),
+  net: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z" />
+    </>
+  ),
+  wasm: (
+    <>
+      <rect x="7" y="7" width="10" height="10" rx="1.5" />
+      <path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" />
+    </>
+  ),
 };
 
 function LayerGlyph({ name }: { name: LayerName }) {
@@ -104,7 +134,7 @@ export default function LayersSection() {
           id="layers-title"
           eyebrow="Compose"
           title="Layers"
-          lead="Layers are complete, installable features invoked directly as xfetch <name>. They can add top-level commands and opt-in fetch hooks while keeping the core fetch fast."
+          lead="Layers are complete, installable features invoked directly as xfetch <name>. They can add top-level commands and opt-in fetch hooks while keeping the core fetch fast. Installs prefer verified prebuilt native artifacts, and the optional wasm layer adds WebAssembly guests."
         />
 
         <div className="xf-layers">
@@ -123,8 +153,9 @@ export default function LayersSection() {
                   <code>xfetch-layers/catalog</code>
                 </h3>
                 <p className="xf-layer-catalog-desc">
-                  Bare layer names resolve in route order. <strong>dev</strong> is always first; a
-                  route that cannot be fetched is reported and skipped.
+                  Bare layer names resolve in route order. <strong>dev</strong> is always first,
+                  followed by security, git, net and wasm; a route that cannot be fetched is
+                  reported and skipped.
                 </p>
               </div>
             </div>
@@ -144,6 +175,24 @@ export default function LayersSection() {
                     02
                   </span>
                   <code>security</code>
+                </li>
+                <li>
+                  <span className="xf-layer-route-num" aria-hidden="true">
+                    03
+                  </span>
+                  <code>git</code>
+                </li>
+                <li>
+                  <span className="xf-layer-route-num" aria-hidden="true">
+                    04
+                  </span>
+                  <code>net</code>
+                </li>
+                <li>
+                  <span className="xf-layer-route-num" aria-hidden="true">
+                    05
+                  </span>
+                  <code>wasm</code>
                 </li>
               </ol>
               <a
@@ -243,12 +292,35 @@ export default function LayersSection() {
                   <span>xfetch core</span>
                   <span className="xf-layers-repo-tag">repo</span>
                 </a>
+                <a
+                  className="xf-layers-repo"
+                  href="https://github.com/xfetch-layers/net"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <IconGithub size={14} />
+                  <span>net layer</span>
+                  <span className="xf-layers-repo-tag">repo</span>
+                </a>
+                <a
+                  className="xf-layers-repo"
+                  href="https://github.com/xfetch-layers/wasm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <IconGithub size={14} />
+                  <span>wasm layer</span>
+                  <span className="xf-layers-repo-tag">repo</span>
+                </a>
               </div>
 
               <p className="xf-layers-note">
-                Fetch hooks are opt-in. Add the layer under <code>layers</code> in{" "}
+                Installs and updates prefer verified prebuilt native artifacts; use{" "}
+                <code>--prebuilt</code> to require one or <code>--source</code> to compile. Fetch
+                hooks are opt-in: add the layer under <code>layers</code> in{" "}
                 <code>config.jsonc</code> and list <code>pre_fetch</code> or{" "}
-                <code>post_render</code>.
+                <code>post_render</code>. The optional WebAssembly runtime installs with{" "}
+                <code>xfetch install wasm</code>.
               </p>
             </aside>
           </div>

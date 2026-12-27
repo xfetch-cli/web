@@ -36,12 +36,15 @@ XFETCH_LAYER_DEV_DIR=/path/to/layers xfetch <name>
 Eingebaute Befehle gewinnen:
 
 ```text
-plugin, extension, command, layer, run, theme, logo, effects, addon, wasm,
+plugin, extension, command, layer, run, theme, logo, effects, addon, install,
 update, doctor, modules, config, completions, man, schema, paths, env,
 build-info, self-uninstall
 ```
 
-Benenne den Layer um. Verwende keinen eingebauten Namen.
+Benenne den Layer um. Verwende keinen eingebauten Namen. `wasm` ist kein
+eingebauter Befehl mehr: Es ist der offizielle optionale Runtime-Layer, der nach
+der Installation als Layer (`xfetch wasm ...`) aufgerufen wird. `install <name>`
+ist ein eingebauter Alias von `layer install`.
 
 ## `--flag` wurde nicht von xfetch angewendet
 
@@ -177,15 +180,67 @@ Gewähre `["*"]` nur, wenn nötig.
 - Erhöhe für einen nativen Befehl `limits.timeout_ms` im Sidecar-Manifest.
 - `0` deaktiviert das native Limit, sollte aber vorsichtig verwendet werden.
 
+## Wasm-Addons oder -Befehle melden einen fehlenden Runtime-Layer
+
+Die Wasm-Runtime ist nicht mehr in den Core eingelinkt; sie wird als offizieller
+Layer `wasm` ausgeliefert. Installiere ihn mit:
+
+```bash
+xfetch install wasm
+# oder
+xfetch layer install wasm
+```
+
+Ohne ihn ist `xfetch wasm ...` nicht verfügbar, und Installation/Ausführung von
+Wasm-Plugins, -Effekten, -Extensions, -Commands oder -Layern schlägt mit einem
+Installationshinweis fehl. `xfetch layer list` sollte `wasm` zeigen;
+`xfetch wasm --help` sollte nach der Installation funktionieren. Der Layer
+deklariert `guest_runtime` in seiner `xfetch-layer.json`; direkte
+Native-Dateiinstallationen benötigen das benachbarte Manifest-Sidecar, um diese
+Metadaten zu erhalten.
+
+## Prebuilt-Artefakt-Installation oder -Update schlägt fehl
+
+- **Keine `xfetch-artifacts.json` / kein Artefakt für diese Plattform**: Das
+  Layer-Repository hat kein Prebuilt-Binary für das Host-Target. Installiere ohne
+  `--prebuilt`, um aus dem Quellcode zu bauen, nutze `--source` oder verlasse
+  dich auf den normalen Fallback. `net` hat derzeit eine leere `artifacts`-Map
+  (Beta), während `git`/`security` keinen Sidecar haben.
+- **`--prebuilt` verweigert den Source-Fallback**: `--prebuilt` gilt nur für
+  Katalognamen und verlangt ein veröffentlichtes Artefakt für den Host. Es
+  scheitert bei lokalen Pfaden, URLs, `--repo`, fehlenden Einträgen und nicht
+  unterstützten Plattformen. Entferne `--prebuilt` (oder nutze `--source`), um
+  aus dem Quellcode zu kompilieren.
+- **SHA-256-Mismatch oder ungültige Metadaten**: Prebuilt-Install/Update ist
+  fail-closed. Prüfe, ob Sidecar-URL/Digest zu den veröffentlichten Bytes und
+  zum Schema passen (`schema_version: 1`, `kind: "layer"`, `artifacts`-Objekt mit
+  64-Hex-Digests). Ein Mismatch ist ein Fehler und baut nie still neu; `update`
+  behält die installierte Version und endet mit Non-Zero-Exit.
+- **Source-Build erzwingen**: übergib `--source` an `xfetch layer install <name>`
+  oder `xfetch layer update <name>` (und `layer update --all`), um
+  Prebuilt-Artefakte zu ignorieren und aus committetem Quellcode zu bauen.
+  `--prebuilt` und `--source` schließen sich aus.
+- **`--prebuilt` mit `--repo`, einem Pfad oder einer URL**: nicht unterstützt;
+  entferne `--prebuilt` oder nutze einen einfachen Katalognamen.
+- **`--all` mit `--repo`**: wird als Nutzungsfehler abgelehnt.
+- **Runtime-Layer-Sidecar fehlt nach Roh-Binary-Installation**: stelle sicher,
+  dass das Release-Asset sein benachbartes Manifest hat (`xfetch-layer.json`, vom
+  Installer als `xfetch-layer-<name>.json` kopiert), oder installiere neu aus
+  dem Katalog mit einer Repository-`xfetch-layer.json`.
+
 ## `xfetch layer search` schlägt fehl oder findet nichts
 
 - Die Standardquelle ist der zentrale Routing-Katalog
-  `xfetch-layers/catalog`.
-- `dev` ist die erste Route; jede Route verweist auf eine `index.json` eines
-  Layer-Repositories.
+  `xfetch-layers/catalog` (`catalog_version` `0.2.0`).
+- `dev` ist die erste Route; die aktuelle Reihenfolge ist `dev` (0), `security`
+  (10), `git` (20), `net` (30), `wasm` (40), und jede Route verweist auf eine
+  `index.json` eines Layer-Repositories.
 - Wenn ein Layer-Repository-Index fehlt oder nicht verfügbar ist, wird diese
   Route mit einer Warnung übersprungen.
-- Wenn keine Route den Layer enthält, liefert die Suche nichts.
+- Wenn keine Route den Layer enthält, liefert die Suche nichts. Prüfe für
+  offizielle Layer, ob die Route existiert und ihre `index`-URL auf den
+  `main`-Branch des Repositories zeigt; ein veralteter Fork/lokaler
+  `XFETCH_LAYER_INDEX` kann neuere Routen ebenfalls verbergen.
 - Verwende einen lokalen Routing-Katalog zum Testen:
 
 ```bash

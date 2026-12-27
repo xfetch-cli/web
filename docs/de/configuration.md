@@ -110,7 +110,7 @@ JSONC erweitert standard JSON um C-Style (`//`) und C++-Style (`/* */`) Kommenta
 | `custom_x` | `object` oder `null` | `null` | Rahmenvorlagen fur das `custom-x`-Layout |
 | `effects` | `object`, `array` oder `null` | `null` | Intro-Effekte, die auf die Inhaltszeilen angewendet werden |
 | `layers` | `array` | `[]` | Aktivierte Layer und die Fetch-Hooks, die sie ausführen |
-| `share_hide` | `array` | `[]` | Zusätzliche Modulschlüssel, die `--share` neben dem standardmäßigen sensiblen Satz ausblendet |
+| `share_hide` | `array` | `[]` | Zusätzliche Modulschlüssel, die `--share` neben dem standardmäßigen sensiblen Satz ausblendet (u. a. `user`, `hostname`/`host`, `header`, `local_ip`, `local_ip:v6`, `public_ip`, `interfaces`, `interfaces:link`, `neighbors`, `dns`, `wifi`, `palette` und Plugins) |
 | `logo_colors` | `array` oder `null` | `null` | Logo-Farben pro Zeile; Zeile `i` nutzt `logo_colors[i % len]` und gewinnt gegen `logo_color` |
 | `logo_kitty_transfer` | `string` oder `null` | `"inline"` | Kitty-Bildtransport: `inline` (Graphics-Escape) oder `file` (temporäre Datei); außerhalb von Kitty ignoriert |
 
@@ -121,6 +121,63 @@ Wenn keine Module angegeben sind, verwendet xfetch:
 ```
 ["os", "kernel", "uptime", "packages", "wm", "shell", "disk", "cpu", "gpu", "memory", "battery"]
 ```
+
+### Verfügbare Module
+
+`xfetch --list-modules` zeigt die maßgebliche Registry. Module mit Doppelpunkt (`cpu:*`, `disk:*`, `packages:*`, `interfaces:link`, `local_ip:v6`, `memory:hardware`) sind Opt-in-Submodule: Ihre Probes laufen nur, wenn der Schlüssel in `modules` steht, und sie liefern `N/A`, wenn Plattform oder Hardware keine Daten liefern können. Erweiterte Probes begrenzen die Ausgabe mit mehreren Einträgen, bereinigen Anzeigetexte und lassen Seriennummern weg.
+
+| Schlüssel | Beschreibung | Plattformen |
+|-----------|--------------|-------------|
+| `os` | Name und Architektur des Betriebssystems | alle |
+| `kernel` | Kernel-Version | alle |
+| `hostname` / `host` | Hostname der Maschine | alle |
+| `user` | Aktueller Benutzername | alle |
+| `shell` | Aktuelle Shell (bash, zsh, powershell, etc.) | alle |
+| `terminal` | Aktueller Terminalemulator | alle |
+| `wm` | Fenstermanager / Desktop-Umgebung | alle |
+| `cpu` | CPU-Modell und Frequenz | alle |
+| `cpu:temp` | CPU-Temperatur (hwmon/thermal) | Linux |
+| `cpu:power` | CPU-Paketleistung (RAPL/hwmon) | Linux |
+| `cpu:vendor` | CPU-Vendor und Family/Model/Stepping | Linux, macOS, Windows |
+| `cpu:microcode` | CPU-Microcode-Revision | Linux, macOS, Windows |
+| `cpu:topology` | CPU-Sockets, physische Kerne und Threads | Linux, Windows |
+| `cpu:caches` | CPU-Cache-Level und -Größen | Linux, Windows |
+| `virtualization` | Hypervisor- und Container-Erkennung | Linux, macOS, Windows |
+| `cgroup` | Aktuelle cgroup-Version, Memory/CPU/PID/IO-Limits und PSI | Linux |
+| `gpu` | GPU-Modell | alle |
+| `memory` | RAM-Nutzung | alle |
+| `swap` | Swap-Nutzung | alle |
+| `disk` | Disk-Nutzung (erste Festplatte) | alle |
+| `disk:health` | SMART-Gesundheit der ersten Festplatte | Linux, Windows |
+| `disk:io` | I/O-Zähler der ersten Festplatte | Linux, Windows |
+| `disk:inodes` | Inode-Nutzung der ersten Festplatte | Linux |
+| `disk:partitions` | Gemountete Partitionen mit Größe, Dateisystem und Mount-Optionen | Linux, Windows |
+| `disk:devices` | Physische Speichergeräte, Modell, Größe und HDD/SSD | Linux, Windows |
+| `power_supplies` | Akkus, UPS, Netzteil, USB- und Wireless-Versorgung | Linux, macOS, Windows |
+| `sensors` | Hardware-Sensoren mit Einheiten und Alarmen | Linux, macOS |
+| `firmware` | BIOS-, Board- und Chassis-Inventar | Linux, Windows |
+| `memory:hardware` | SMBIOS-Speichermodule und belegte/leere Slots | Linux, Windows |
+| `pci` | PCI-Geräte mit Treiber, PCIe-Link, NUMA und IOMMU-Details | Linux, Windows |
+| `displays` | Inventar verbundener Displays und physische Größe | Linux, Windows |
+| `battery` | Akkuprozentsatz und -status | alle |
+| `local_ip` | Lokale IPv4-Adresse | alle |
+| `local_ip:v6` | Lokale IPv6-Adresse | alle |
+| `public_ip` | Öffentliche IP-Adresse (erfordert Netzwerk) | alle |
+| `interfaces` | Netzwerkschnittstellen | alle |
+| `interfaces:link` | Link-Status, Geschwindigkeit, Duplex, Carrier und Drop-/Fehlerzähler | Linux, macOS, Windows |
+| `neighbors` | ARP/NDP-Nachbartabelle | Linux, macOS, Windows |
+| `dns` | Konfigurierte DNS-Server | Linux, Windows |
+| `wifi` | WLAN-SSID, Signal und Frequenz | Linux, Windows |
+| `uptime` | Systembetriebszeit | alle |
+| `packages` | Gesamtpaketanzahl über erkannte Manager | alle |
+| `packages:<manager>` | Paketanzahl eines Managers (z. B. `packages:pacman`) | pro Manager |
+| `datetime` | Aktuelles Datum und Uhrzeit | alle |
+| `palette` | Farbpalette | alle |
+| `header` | `user@hostname`-Zeile | alle |
+| `sep` | Trennlinie | alle |
+| `plugin:<name>` | Modul eines installierten Plugins | Plugin |
+
+`--share` blendet standardmäßig immer `user`, `hostname`/`host`, `header`, `local_ip`, `local_ip:v6`, `public_ip`, `interfaces` (einschließlich `interfaces:link`), `neighbors`, `dns`, `wifi`, `palette` und Plugin-Ausgaben aus.
 
 ### Modulgruppen
 
@@ -226,7 +283,7 @@ Farben bilden Modulnamen auf ANSI-Farbnamen ab:
 | `White` | 37 |
 | `Grey` oder `Gray` | 90 |
 
-Farbnamen sind unabhängig von der Groß-/Kleinschreibung. Auch 256-Farben-Indizes (`"196"`) und Hex-RGB (`"#FF0000"`) werden akzeptiert.
+Farbnamen sind unabhängig von der Groß-/Kleinschreibung. Das vollständige Set enthält auch `DarkGrey`/`DarkGray`, `DarkRed`, `DarkGreen`, `DarkYellow`, `DarkBlue`, `DarkMagenta` und `DarkCyan`. Auch 256-Farben-Indizes (`"196"`) und Hex-RGB (`"#FF0000"`) werden akzeptiert.
 
 ### Palettenstile
 
@@ -263,7 +320,7 @@ Das Feld `logo_animation` aktiviert ASCII-Logo-Animation uber ein Plugin:
 | `duration_ms` | `number` | Gesamte Animationsdauer in Millisekunden (wird im Daemon-Modus ignoriert) |
 | `loop` | `boolean` | Ob die Animation wiederholt werden soll (wird im Daemon-Modus ignoriert) |
 | `style` | `string` | Animationsstil: `"sweep"`, `"wave"`, `"rainbow"`, `"sparkle"`, `"breathing"`, `"frame"`, `"none"` |
-| `frames_path` | `string` | Pfad zu vorgebauten Frame-Sets (fur Stil `"frame"`). Mehrere Frame-Sets getrennt durch `\n===\n` |
+| `frames_path` | `string` oder `array` | Frame-Quelle für den Stil `"frame"`: eine Datei mit Frames getrennt durch eine Zeile mit `===`, oder ein Array von Dateien (eine pro Frame) |
 | `timeout_secs` | `number` | Optionale Zeituberschreitung fur das Animations-Plugin in Sekunden |
 
 ### Plugin-Integration
@@ -357,12 +414,16 @@ nur, wenn sie hier gelistet sind.
 | `layer` | `string` | Installierter Layer-Name (`xfetch-layer-<name>`). |
 | `hooks` | `array` | `pre_fetch` (ersetzt die aufgelöste Konfiguration) und/oder `post_render` (ersetzt gerenderte Zeilen). |
 | `args` | `object` oder `null` | Freie Argumente für den Layer. |
-| `timeout_secs` | `number` oder `null` | Sicherheitsnetz für native Layer; `0` deaktiviert das Core-Limit. Wasm-Layer behalten ihr Manifest-Limit. |
+| `timeout_secs` | `number` oder `null` | Sicherheitsnetz für native Layer (Standard 30); `0` deaktiviert das Core-Limit. Wasm-Layer behalten ihr Manifest-Limit. |
 
 Hooks laufen in Konfigurationsreihenfolge; ein fehlschlagender oder ungültiger
 Hook wird gemeldet und übersprungen. `pre_fetch` und `post_render` laufen nie
-bei `--share`, im TUI-Preview oder bei `xfetch run --render`. Siehe
-[Layer](layers) für das Protokoll.
+bei `--share`, im TUI-Preview oder bei `xfetch run --render`. Die Installation
+eines Layers genügt für seine Befehle; Layer-Installationen und -Updates
+bevorzugen verifizierte vorgebaute native Artefakte (`xfetch-artifacts.json`
+mit Wurzelpfad-Unterstützung, rohe Release-Binaries, SHA-256) und akzeptieren
+`--prebuilt` für ein Pflicht-Artefakt oder `--source` für einen Quell-Build
+(siehe [CLI-Referenz](cli.md)). Siehe [Layer](layers.md) für das Protokoll.
 
 ## Konfigurationsdatei-Speicherorte nach Plattform
 

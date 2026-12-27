@@ -16,7 +16,7 @@ main.rs
         -> layers::run_layer_command(name, args)
            -> construye LayerRequest
            -> nativo: lanza proceso con argv + JSON por stdin
-           -> wasm: wasm::run_request(..., GuestKind::Layer)
+           -> wasm: delega a la capa de runtime instalada (xfetch-runtime/1)
            -> parsea LayerResponse
         -> imprime stdout / stderr
         -> propaga exit_code
@@ -75,6 +75,10 @@ Las peticiones llevan `version: 1` y `kind: "layer"`. Las respuestas no repiten
 `version` ni `kind`; son objetos `LayerResponse` directos.
 
 El paquete WIT sigue en `xfetch:runtime@0.1.0` e incluye un world `layer`.
+El protocolo de cable y las operaciones no cambian por la política de
+instalación: los artefactos nativos prebuilt, `--prebuilt`/`--source`, la
+verificación SHA-256 y la delegación al provider `xfetch-runtime/1` son
+detalles de implementación del core/capa, no nuevas operaciones de capa.
 
 ## LayerRequest
 
@@ -454,6 +458,23 @@ Compilado para `wasm32-wasip1`, el guest lee la petición JSON de stdin de WASI 
 escribe la respuesta JSON en stdout. Puede importar `xfetch.host_call` a través
 de `xfetch-guest-api` para HTTP, exec, log y version. Las capacidades son
 deny-by-default desde `xfetch-layer.json`.
+
+## Runtime provider y política de instalación
+
+La ejecución wasm no está enlazada en el core. Una capa de runtime instalada (la
+capa oficial `wasm`, registrada mediante `guest_runtime` en su
+`xfetch-layer.json`) maneja detección, descripción, ejecución e instalación de
+guests mediante el protocolo JSON privado `xfetch-runtime/1`. Sin una capa de
+runtime el core rechaza los artefactos guest con un aviso de instalación.
+
+Los artefactos nativos prebuilt son política de instalación/actualización, no
+parte del protocolo de capa. Las instalaciones y updates de catálogo leen
+`xfetch-artifacts.json` en la raíz del repositorio (o `path` del catálogo) en el
+`ref` de la entrada, eligen el target del host, descargan el binario crudo de
+release, verifican su SHA-256 antes de escribir y copian el
+`xfetch-layer.json` del repositorio como sidecar cuando existe. `--prebuilt`
+exige un artefacto publicado y es fail-closed; `--source` omite la resolución
+prebuilt; tanto `layer update` como `install --all` siguen la misma política.
 
 ## Superficie del SDK
 

@@ -5,16 +5,21 @@ settings de equisdots y un tema de xfetch pregenerado, y mezcla los colores en
 el config resuelto.
 
 - **Kind:** `config_provider`; **runtime:** core module WebAssembly
-  (`wasm32-wasip1`).
+  (`wasm32-wasip1`), proporcionado por la capa opcional `wasm` de `xfetch-layers/wasm`.
 - **Plataformas:** Linux y macOS; Windows no está soportado.
 - **Capacidades:** `~/.config` de solo lectura, entorno `HOME`.
 - **Artefacto:** `theme-sync.wasm` (prebuilt en `dist/`).
 
 ## Instalar
 
+El soporte WebAssembly no está enlazado en el binario del núcleo. Instala primero la capa opcional `wasm` con `xfetch install wasm` (o `xfetch layer install wasm`); sin ella, las extensiones wasm muestran un aviso de instalación. Las extensiones nativas no la necesitan.
+
 ```bash
+xfetch install wasm
 xfetch extension install theme-sync
 ```
+
+Las instalaciones de catálogo descargan el artefacto `.wasm` prebuilt fijado por `artifact_url` y `sha256` en el manifiesto; un checkout local compila mediante el manifiesto cuando hace falta. `--source` fuerza la compilación y `--prebuilt` exige un artefacto publicado.
 
 ## Configuración
 

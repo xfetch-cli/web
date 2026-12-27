@@ -62,3 +62,7 @@ Jede Route verweist auf eine vollständige xfetch-Konfigurationsdatei. Das Feld 
 - Alle Konfigurationen automatisch testen, ohne sie manuell auszuführen
 - Tägliche Themes — den ganzen Tag dasselbe Aussehen, morgen ein neues
 - Durch 300+ Konfigurationen aus der Testsuite rotieren
+
+## TUI / Admin-Ressourcen
+
+xfetch stellt die Routenbearbeitung über die Admin-API der Erweiterung bereit: `describe` liefert die Routenliste als editierbare Ressourcen (`id`, `name`, `path`), und `apply` kann eine konkrete Route per Ressourcen-ID auswählen. In `xfetch --tui` öffne **Extensions → config-roulette → Enter**, um jede Route aufzulisten; das Öffnen einer Route bearbeitet deren JSONC in einem isolierten Kontext und `Esc` kehrt zurück, ohne die Hauptkonfiguration zu ändern. Beim Speichern wird nur die ausgewählte Route geschrieben. Ohne Ressourcen-ID bleiben Random/Daily-Verhalten unverändert.

@@ -76,6 +76,7 @@ export function isDocsLang(lang: string): boolean {
 const GROUP_BY_SLUG: Record<string, GroupKey> = {
   "getting-started": "start",
   installation: "start",
+  benchmarks: "start",
   "gen-config": "start",
   configuration: "reference",
   cli: "reference",

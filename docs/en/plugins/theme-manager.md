@@ -41,4 +41,6 @@ Browses, searches, and installs themes from a remote or local registry.
 | `info` | Shows detailed info about a specific theme |
 | `install` | Downloads a theme to `~/.config/xfetch/themes/<name>.jsonc` |
 
+The theme file is saved to `~/.config/xfetch/themes/<name>.jsonc`. Remote registries are fetched with `curl`; local registry paths (`/` or `~`) are read directly without `curl`.
+
 After installing a theme, activate it with `xfetch theme set <name>` or add `"theme": "<name>"` to your `config.jsonc`.

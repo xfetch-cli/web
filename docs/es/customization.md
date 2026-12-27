@@ -4,7 +4,7 @@ xfetch ofrece una amplia personalización visual a través de logos, iconos, col
 
 ## Logos
 
-xfetch admite tres tipos de logos: arte ASCII, archivos de imagen y el logo interno predeterminado.
+xfetch admite tres tipos de logos: el logo ASCII predeterminado integrado, archivos ASCII personalizados e imágenes raster (PNG/JPEG). Los logos se configuran localmente con `logo_path` o `ascii`, o se obtienen del catálogo online de logos ASCII.
 
 ### Logo ASCII Predeterminado
 
@@ -48,16 +48,32 @@ Los archivos de logo ASCII son archivos de texto plano. Se pueden usar códigos 
 \x1b[0m
 ```
 
-Se incluyen logos de muestra en la instalación de xfetch en `~/.config/xfetch/logos/`:
+Los archivos de logo locales pueden estar en cualquier ruta; referéncialos con `logo_path` o `ascii` (`~` se expande al directorio home). `xfetch --gen-config` también guarda en caché el arte descargado del catálogo en `<config_dir>/xfetch/logos/<id>.txt` (por ejemplo `~/.config/xfetch/logos/arch.txt`) y lo referencia con `ascii`.
 
-| Archivo | Descripción |
-|---------|-------------|
-| `arch.txt` | Logo ASCII azul de Arch Linux (7 líneas) |
-| `x_logo.txt` | Forma de "X" con gradiente cian a verde (9 líneas) |
-| `minimal.txt` | Una etiqueta simple `[ xfetch ]` (1 línea) |
+### Catálogo de Logos
 
-### Logos de Imagen
+El [catálogo de logos](https://github.com/xfetch-cli/logos) ofrece logos ASCII para distribuciones Linux, versiones de macOS y versiones de Windows, indexados en `logos.json` con ids, alias, familias, colores y códigos ANSI. `xfetch --gen-config` resuelve automáticamente el SO detectado (`ID` exacto → `ID_LIKE` → logo genérico de la categoría); sobreescríbelo con `--logo <id>`:
 
+```bash
+xfetch --gen-config --logo arch
+xfetch --gen-config --logo windows-11
+```
+
+Explora y previsualiza el catálogo desde la CLI:
+
+```bash
+xfetch logo list
+xfetch logo list linux
+xfetch logo list --json
+xfetch logo preview arch
+xfetch logo preview arch --json
+```
+
+El acceso al catálogo usa HTTPS y queda bloqueado por `--offline`; una vez descargado, el arte se guarda en caché local. Sobrescribe la URL base del catálogo para forks o mirrors con `XFETCH_LOGOS_URL`:
+
+```bash
+XFETCH_LOGOS_URL=https://raw.githubusercontent.com/<user>/logos/main xfetch --gen-config --logo arch
+```
 
 #### Opciones del Logo ASCII
 
@@ -75,22 +91,15 @@ Se incluyen logos de muestra en la instalación de xfetch en `~/.config/xfetch/l
 }
 ```
 
+### Logos de Imagen
 
-xfetch puede renderizar imágenes PNG, JPG y SVG como logos usando la librería `viuer`. Esto requiere soporte de terminal para visualización de imágenes (iTerm2, Kitty o terminales compatibles con Sixel):
+xfetch muestra logos PNG y JPEG mediante el protocolo gráfico nativo de Kitty, y recurre al renderizado half-block (`▄`) en terminales sin soporte de gráficos (incluidos tmux, zellij y screen). SVG y Sixel no están soportados.
 
 ```jsonc
 {
     "logo_path": "~/.config/xfetch/logos/my-logo.png"
 }
 ```
-
-El renderizado de imágenes usa el protocolo nativo de imagen de la terminal:
-
-- **iTerm2:** protocolo de imagen inline
-- **Kitty:** protocolo nativo de imagen de Kitty (alta resolución)
-- **Sixel:** gráficos Sixel (terminales compatibles como xterm, mlterm)
-
-Si la terminal no soporta visualización de imágenes, xfetch usa ASCII como fallback.
 
 #### Tamaño y Posicionamiento de Imágenes
 
@@ -118,13 +127,13 @@ El cálculo automático del ancho escala con su terminal: terminales más anchos
 | Campo | Predeterminado | Descripción |
 |-------|----------------|-------------|
 | `logo_color` | none | Color para logos ASCII (nombre, hex o RGB) |
-| `logo_colors` | Auto | Colores por fila para logos ASCII (array; `la fila i` usa `logo_colors[i % len]`) |
+| `logo_colors` | Auto | Colores por fila para logos ASCII (array; `la fila i` usa `logo_colors[i % len]`, con prioridad sobre `logo_color`) |
 | `logo_padding` | 0 | Relleno alrededor del logo |
 | `logo_type` | Auto | Tipo de logo: `auto`, `ascii` o `image` |
 
 #### Renderizado de Imágenes en Kitty
 
-En terminales Kitty, xfetch soporta dos modos de renderizado controlados por `logo_kitty`:
+En terminales Kitty, xfetch soporta dos modos de renderizado controlados por `logo_kitty`; fuera de Kitty, los logos raster usan el renderizador half-block:
 
 ```jsonc
 {
@@ -180,7 +189,7 @@ Los logos ASCII se pueden animar usando el plugin `animate-logo`. Los estilos de
 
 ### Animación Basada en Fotogramas
 
-El estilo `frame` cicla a través de conjuntos de fotogramas ASCII predefinidos. Los conjuntos de fotogramas se cargan desde un archivo especificado en `frames_path`:
+El estilo `frame` cicla a través de conjuntos de fotogramas ASCII predefinidos. Los conjuntos de fotogramas se cargan desde `frames_path`, que puede ser un único archivo con fotogramas separados por una línea que contenga `===` o un array de archivos (uno por fotograma):
 
 ```jsonc
 {
@@ -195,7 +204,7 @@ El estilo `frame` cicla a través de conjuntos de fotogramas ASCII predefinidos.
 }
 ```
 
-El formato del archivo de fotogramas usa `===` como separador entre conjuntos de fotogramas:
+El formato de archivo único usa `===` en su propia línea como separador entre conjuntos de fotogramas:
 
 ```
 frame 1 line 1
@@ -211,6 +220,10 @@ frame 2 line 2
 frame 3 line 1
 frame 3 line 2
 ```
+
+## Acentos del Layout Pac-Man
+
+El layout `pacman` admite `header_icons` para el borde superior y `footer_text` para el borde inferior; ambos se pueden definir en la configuración o en un tema. Consulta [Configuración](configuration.md) para la lista completa de campos.
 
 ## Iconos
 
@@ -293,6 +306,8 @@ Los colores de los módulos se configuran en el objeto `colors`:
 | `Cyan` | 36 | Cian estándar |
 | `White` | 37 | Blanco estándar |
 | `Grey` / `Gray` | 90 | Negro brillante |
+
+También se aceptan variantes oscuras (`DarkGrey`, `DarkRed`, `DarkGreen`, `DarkYellow`, `DarkBlue`, `DarkMagenta`, `DarkCyan`). Los valores de color también pueden ser índices de 256 colores (por ejemplo `"196"`) o RGB hex (por ejemplo `"#FF8800"`).
 
 ### Modos de Color
 

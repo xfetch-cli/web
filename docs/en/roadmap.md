@@ -27,7 +27,7 @@
 ## Phase 2 · Visual Customization & Layouts
 
 - [x] Custom ASCII art support from text files
-- [x] Image/SVG logo support via viuer
+- [x] Image logo support (PNG/JPEG)
 - [x] ANSI color codes in ASCII logos
 - [x] Icon customization per module (Nerd Fonts)
 - [x] Color customization per module
@@ -45,7 +45,7 @@
 - [x] Quick install script for Linux/macOS
 - [x] PowerShell install script for Windows
 - [x] Create 20+ example configurations
-- [x] Create sample logos (text and SVG)
+- [x] Create sample logos (text)
 - [x] Setup uninstallation scripts
 - [x] Layout documentation
 
@@ -100,6 +100,8 @@
 - [x] Create binary releases for Linux x86_64
 - [x] Create binary releases for macOS (Intel & ARM)
 - [x] Create binary releases for Windows
+- [x] Publish Windows packages to winget
+- [x] Add Windows self-update for winget, cargo and prebuilt installs
 - [x] Setup AUR package for Arch Linux
 - [x] Setup Homebrew tap for macOS
 - [x] Setup PyPI or cargo registry for distribution
@@ -125,6 +127,7 @@
 - [x] Setup code formatter (rustfmt)
 - [x] Implement platform-specific tests for each OS
 - [x] Add cross-platform testing suite
+- [x] Run updater tests on Windows CI
 - [x] Setup code coverage reporting
 
 ## Phase 12 · Advanced Features
@@ -142,12 +145,12 @@
 ## Phase 13 · Documentation & Marketing
 
 - [x] Create comprehensive user manual
-- [ ] Create video tutorials
+- [/] Create video tutorials
 - [x] Setup project website with showcase
 - [x] Create developer documentation
-- [ ] Publish blog posts about features
+- [/] Publish blog posts about features
 - [/] Create comparison guide with similar tools
-- [ ] Setup Discord/Slack community channel
+- [/] Setup Discord/Slack community channel
 - [x] Create contribution program
 
 ## Phase 14 · CLI, Automation & Addon Lifecycle

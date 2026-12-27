@@ -1,19 +1,35 @@
 # WebAssembly Guests
 
-Plugins, effects, extensions, commands and layers can be WebAssembly artifacts instead of native executables. The core detects them by their binary header, runs them in a sandboxed wasmtime runtime and keeps the same JSON protocol, so configuration, listing, timeouts and install commands behave the same as with native guests.
+WebAssembly support is no longer linked into the core xfetch binary. It lives in the optional `wasm` runtime layer from [`xfetch-layers/wasm`](https://github.com/xfetch-layers/wasm), installed on demand:
+
+```bash
+xfetch install wasm
+# or: xfetch layer install wasm
+```
+
+Plugins, effects, extensions, commands and layers can still be WebAssembly artifacts instead of native executables. The core detects them by their binary header, dispatches them to the installed runtime layer (a sandboxed wasmtime runtime) and keeps the same JSON protocol, WIT contract, manifests and config, so listing, timeouts and install commands behave the same as with native guests.
+
+Without the runtime layer installed, wasm addons report a clear error explaining how to install it. Native addons do not need it. The central routing catalog resolves `wasm`, and the layer itself supports published prebuilt native artifacts via `xfetch-artifacts.json` (root path supported), raw release binaries and SHA-256 verification; `xfetch layer install wasm --prebuilt` requires an artifact and `--source` builds from source.
 
 ## Guest Shapes
 
 | Shape | Target | Contract | Languages |
 |-------|--------|----------|-----------|
-| Core module | `wasm32-wasip1` | JSON request on stdin, JSON response on stdout, host calls through `xfetch.host_call` | Rust, C, C++, Zig, Go, AssemblyScript, ... |
-| Component | Component model | Export `run` from the `xfetch:runtime` WIT world with typed host imports | Python (`componentize-py`), JavaScript (`componentize-js`), Rust/C/Go (`wit-bindgen`), .NET, ... |
+| Core module | `wasm32-wasip1` | JSON request on stdin, JSON or plain-text response on stdout, host calls through `xfetch.host_call` | Rust, C, C++, Zig, Go, AssemblyScript, ... |
+| Component | Component model | Export `run` from the `plugin`, `effect`, `extension`, `command` or `layer` world in the `xfetch:runtime` WIT package with typed host imports | Python (`componentize-py`), JavaScript (`componentize-js`), Rust/C/Go (`wit-bindgen`), .NET, ... |
 
-Detection is content-based: the first eight bytes distinguish core modules from components. The file extension does not matter.
+Detection is content-based: the first eight bytes distinguish core modules (version 1) from components (version 13, layer 1). The file extension does not matter.
 
 ## Installation
 
+Install the runtime layer once, then install guests as usual:
+
 ```bash
+# Runtime layer (optional; native addons work without it)
+xfetch install wasm
+# or: xfetch layer install wasm
+# or: xfetch layer install wasm --prebuilt / --source
+
 # From a local checkout (builds through the manifest when needed)
 xfetch plugin install ./plugins/wasm-pacman
 xfetch effects install ./effects/wasm-matrix
@@ -21,11 +37,11 @@ xfetch extension install ./extensions/wasm-night-mode
 xfetch command install ./commands/github
 xfetch layer install ./layers/demo
 
-# Prebuilt artifact from a URL
-xfetch plugin install https://example.com/releases/plugin.wasm
+# Prebuilt artifact from a URL (SHA-256 pin recommended)
+xfetch plugin install https://example.com/releases/plugin.wasm --sha256 <64-hex-digest>
 ```
 
-The installer places the artifact as `xfetch-<kind>-<name>.wasm` plus a sidecar manifest in `~/.config/xfetch/`.
+The installer places the artifact as `xfetch-<kind>-<name>.wasm` plus a sidecar manifest in `~/.config/xfetch/`. The `wasm` layer is itself installed from a prebuilt native binary when one is published for the host target, or built from source with Cargo otherwise.
 
 ## Manifest
 
@@ -52,7 +68,7 @@ Capabilities and limits are declared in a JSON manifest: a sidecar (`<name>.json
 }
 ```
 
-Source repositories use `xfetch-plugin.json`, `xfetch-effect.json` or `xfetch-extension.json` with the same schema; the installer copies it next to the artifact.
+Source repositories use `xfetch-plugin.json`, `xfetch-effect.json`, `xfetch-extension.json`, `xfetch-command.json` or `xfetch-layer.json` with the same schema; the installer copies it next to the artifact.
 
 ## Capabilities
 
@@ -79,11 +95,14 @@ Capabilities are deny-by-default; empty or missing fields deny the operation.
 
 ## Host Calls
 
-Core modules call `xfetch.host_call` with a JSON operation; components use the typed `fetch`, `exec`, `log` and `protocol-version` imports. Rust core modules can use the `xfetch-guest-api` crate. See the full reference in the xfetch repository (`docs/WASM.md`).
+Core modules call `xfetch.host_call` with a JSON operation; components use the typed `fetch`, `exec`, `log` and `protocol-version` imports. Rust core modules can use the `xfetch-guest-api` crate. See the full reference in the [wasm layer repository](https://github.com/xfetch-layers/wasm) (`docs/WASM.md` and its `README.md`).
 
 ## Tooling
 
+The `wasm` command is provided by the optional runtime layer; without it the command is not available and wasm addons report an install hint.
+
 ```bash
+xfetch install wasm
 xfetch wasm inspect ./plugin.wasm                  # header, manifest, capabilities
 xfetch wasm inspect ./plugin.wasm --json           # the same report as JSON
 xfetch wasm run ./plugin.wasm --request '{"version":1,"kind":"info_provider"}'
@@ -91,7 +110,7 @@ xfetch wasm run ./plugin.wasm --request-file req.json --kind plugin --timeout 30
 xfetch wasm wit                                    # component contract
 ```
 
-`wasm run` accepts `--request` or `--request-file`, an optional `--kind` (`plugin`, `effect`, `extension`, `command` or `layer`, default `plugin`) and a `--timeout` in seconds that overrides the manifest limit.
+`wasm run` accepts `--request` or `--request-file`, an optional `--kind` (`plugin`, `effect`, `extension`, `command` or `layer`, default `plugin`) and a `--timeout` in seconds that overrides the manifest limit. `wasm inspect` prints the resolved kind, manifest, capabilities and limits without executing the guest; with `--json` it prints the same report as JSON.
 
 ## Logging
 
@@ -99,7 +118,7 @@ Guest log lines go to stderr; by default only `warn` and `error` are shown. Set 
 
 ## Security
 
-Wasm guests start with no ambient authority: no filesystem, network, environment or process access unless the manifest grants it, and limits bound time, memory and output. Native plugins keep their full process privileges; choosing wasm is choosing the sandbox.
+Wasm guests start with no ambient authority: no filesystem, network, environment or process access unless the manifest grants it, and limits bound time, memory and output. Native plugins keep their full process privileges; choosing wasm is choosing the sandbox. The runtime layer uses wasmtime/wasmtime-wasi 52.0.1, which close RUSTSEC-2026-0691, RUSTSEC-2026-0692 and RUSTSEC-2026-0693. See the wasm layer's `SECURITY.md` for the full trust boundary.
 
 ## Examples
 
@@ -115,4 +134,4 @@ Wasm guests start with no ambient authority: no filesystem, network, environment
 | `wasm-updates-footer` | Go | Core module extension | xfetch-cli/extensions |
 | `wasm-lang-labels` | Python | Component extension | xfetch-cli/extensions |
 
-See `docs/WASM.md` in the xfetch repository and `docs/wasm-guests.md` in the api repository for the complete reference.
+See [xfetch-layers/wasm docs/WASM.md](https://github.com/xfetch-layers/wasm/blob/main/docs/WASM.md) and its [README](https://github.com/xfetch-layers/wasm/blob/main/README.md) for the complete runtime reference, and the [xfetch-cli/api docs](https://github.com/xfetch-cli/api/tree/main/docs) for authoring guides and SDK notes.

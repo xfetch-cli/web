@@ -36,12 +36,15 @@ XFETCH_LAYER_DEV_DIR=/path/to/layers xfetch <name>
 Los built-ins ganan:
 
 ```text
-plugin, extension, command, layer, run, theme, logo, effects, addon, wasm,
+plugin, extension, command, layer, run, theme, logo, effects, addon, install,
 update, doctor, modules, config, completions, man, schema, paths, env,
 build-info, self-uninstall
 ```
 
-Renombra la capa. No uses un nombre built-in.
+Renombrá la capa. No uses un nombre built-in. `wasm` ya no es un comando
+built-in: es la capa oficial opcional de runtime, invocada como capa
+(`xfetch wasm ...`) una vez instalada. `install <name>` es un alias built-in de
+`layer install`.
 
 ## `--flag` no lo aplica xfetch
 
@@ -175,14 +178,67 @@ No concedas `["*"]` salvo necesidad real.
 - Para un comando nativo, sube `limits.timeout_ms` en el sidecar.
 - `0` desactiva el cap nativo, pero úsalo con cuidado.
 
+## Los addons o comandos wasm informan de una capa de runtime ausente
+
+El runtime wasm ya no está enlazado en el core; se distribuye como la capa
+oficial `wasm`. Instalala con:
+
+```bash
+xfetch install wasm
+# o
+xfetch layer install wasm
+```
+
+Sin ella, `xfetch wasm ...` no está disponible e instalar/ejecutar plugins,
+efectos, extensiones, comandos o capas wasm falla con un aviso de instalación.
+`xfetch layer list` debería mostrar `wasm`; `xfetch wasm --help` debería
+funcionar tras la instalación. La capa declara `guest_runtime` en su
+`xfetch-layer.json`; las instalaciones directas de archivo nativo necesitan el
+manifiesto sidecar adyacente para preservar esa metadata.
+
+## Falla la instalación o actualización de un artefacto prebuilt
+
+- **No hay `xfetch-artifacts.json` / no hay artefacto para esta plataforma**: el
+  repositorio de capa no tiene binario prebuilt para el target del host. Instalá
+  sin `--prebuilt` para compilar desde source, usá `--source`, o confiá en el
+  fallback normal. `net` tiene actualmente un mapa `artifacts` vacío (beta),
+  mientras que `git`/`security` no tienen sidecar.
+- **`--prebuilt` se niega a caer a source**: `--prebuilt` solo aplica a nombres
+  de catálogo y exige un artefacto publicado para el host. Falla con paths
+  locales, URLs, `--repo`, entradas ausentes y plataformas no soportadas. Quitá
+  `--prebuilt` (o usá `--source`) para compilar desde source.
+- **SHA-256 incorrecto o metadatos inválidos**: la instalación/update prebuilt es
+  fail-closed. Verificá que la URL/digest del sidecar coincida con los bytes
+  publicados y el schema (`schema_version: 1`, `kind: "layer"`, objeto
+  `artifacts` con digests de 64 hex). Un mismatch es error y nunca recompila
+  silenciosamente; `update` mantiene la versión instalada y sale con código
+  distinto de cero.
+- **Forzar build desde source**: pasá `--source` a `xfetch layer install <name>`
+  o `xfetch layer update <name>` (y `layer update --all`) para ignorar artefactos
+  prebuilt y compilar desde el source commiteado. `--prebuilt` y `--source` se
+  excluyen.
+- **`--prebuilt` con `--repo`, un path o una URL**: no soportado; quitá
+  `--prebuilt` o usá un nombre de catálogo simple.
+- **`--all` con `--repo`**: rechazado como error de uso.
+- **Falta el sidecar de la capa de runtime tras instalar un binario crudo**:
+  asegurate de que el asset de release tenga su manifiesto hermano
+  (`xfetch-layer.json` copiado por el instalador como
+  `xfetch-layer-<name>.json`) o reinstalá desde el catálogo con un
+  `xfetch-layer.json` de repositorio.
+
 ## `xfetch layer search` falla o no encuentra nada
 
 - La fuente por defecto es el catálogo central de enrutamiento
-  `xfetch-layers/catalog`.
-- `dev` es la primera ruta; cada ruta apunta a un `index.json` de repo de capa.
+  `xfetch-layers/catalog` (`catalog_version` `0.2.0`).
+- `dev` es la primera ruta; el orden actual es `dev` (0), `security` (10),
+  `git` (20), `net` (30), `wasm` (40), y cada ruta apunta a un `index.json` de
+  repo de capa.
 - Si el índice de un repo de capa falta o no está disponible, esa ruta se omite
   con un warning.
-- Si ninguna ruta tiene la capa, search no devuelve nada.
+- Si ninguna ruta tiene la capa, search no devuelve nada. Para capas oficiales
+  comprobá que la ruta existe y que su URL `index` apunta a la rama `main` del
+  repo; un `XFETCH_LAYER_INDEX` viejo, de fork o local también puede ocultar
+  rutas nuevas.
 - Usa un catálogo de enrutamiento local para probar:
 
 ```bash

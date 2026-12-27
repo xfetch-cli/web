@@ -1,15 +1,19 @@
 # Module
 
-xfetch bietet 33 eingebaute Modulschlüssel und unterstützt unbegrenzt viele benutzerdefinierte Module durch sein Plugin-System. Module sind die einzelnen Informationsstucke, die in der Ausgabe angezeigt werden.
+xfetch bietet 49 eingebaute Modulschlüssel, darunter erweiterte Hardware- und Netzwerk-Probes, und unterstützt unbegrenzt viele benutzerdefinierte Module durch sein Plugin-System. Module sind die einzelnen Informationsstücke, die in der Ausgabe angezeigt werden.
+
+Erweiterte Schlüssel mit Doppelpunkt (`cpu:*`, `disk:*`, `packages:*`, `interfaces:link`, `local_ip:v6`, `memory:hardware`) sind Opt-in-Submodule: Ihre Probes laufen nur, wenn der Schlüssel in `modules` steht, und sie liefern `N/A`, wenn Plattform oder Hardware keine Daten liefern können. Werte mit mehreren Einträgen sind begrenzt, Anzeigetexte werden bereinigt und Seriennummern weggelassen. Erweiterte Werte stehen normalem Rendering, `--get`, Templates, `--json` (optionale Schlüssel), Daemon-Policies und der TUI zur Verfügung. `xfetch --list-modules` zeigt die kanonische Registry und Plattformen.
 
 ## Kernsystemmodule
 
-| Schlussel | Beschreibung | Quelle |
+| Schlüssel | Beschreibung | Quelle |
 |-----|-------------|--------|
 | `os` | Betriebssystemname, -version und -architektur | sysinfo Crate |
 | `kernel` | Kernel-Versionszeichenkette | sysinfo Crate |
 | `hostname` oder `host` | Maschinen-Hostname | sysinfo Crate |
 | `uptime` | Systembetriebszeit (z. B. "2 hours, 15 mins") | sysinfo Crate |
+| `user` | Aktueller Benutzername | `$USER`- oder `$USERNAME`-Umgebungsvariable |
+| `datetime` | Aktuelles Datum und Uhrzeit | In-Process / Plattform-API |
 
 ### Modul: `os`
 
@@ -43,28 +47,59 @@ Hostname: DESKTOP-ABC123
 
 ### Modul: `uptime`
 
-Zeigt die Systembetriebszeit in fur Menschen lesbarem Format an.
+Zeigt die Systembetriebszeit in für Menschen lesbarem Format an.
 
 ```
 Uptime: 2 hours, 15 mins
 Uptime: 14 days, 6 hours, 42 mins
 ```
 
+### Modul: `user`
+
+Zeigt den aktuellen Benutzernamen an.
+
+```
+User: xscriptor
+User: john
+```
+
+### Modul: `datetime`
+
+Zeigt das aktuelle Datum und die Uhrzeit im ISO-ähnlichen Format an.
+
+```
+Datetime: 2026-07-23 14:30:00
+```
+
 ## Hardwaremodule
 
-| Schlussel | Beschreibung | Quelle |
-|-----|-------------|--------|
-| `cpu` | CPU-Modell, Kernanzahl und Taktfrequenz | sysinfo Crate |
+| Schlüssel | Beschreibung | Plattform |
+|-----|-------------|------------|
+| `cpu` | CPU-Modell, Kernanzahl und Taktfrequenz | alle |
 | `cpu:temp` | CPU-Temperatur aus hwmon/thermal | Linux |
 | `cpu:power` | CPU-Paketleistung aus RAPL/hwmon | Linux |
-| `gpu` | GPU-Modell(e) | Plattformspezifischer Befehl |
+| `cpu:vendor` | CPU-Vendor und Family/Model/Stepping | Linux, macOS, Windows |
+| `cpu:microcode` | CPU-Microcode-Revision | Linux, macOS, Windows |
+| `cpu:topology` | CPU-Sockets, physische Kerne und Threads | Linux, Windows |
+| `cpu:caches` | CPU-Cache-Level und -Größen | Linux, Windows |
+| `virtualization` | Hypervisor- und Container-Erkennung | Linux, macOS, Windows |
+| `cgroup` | Aktuelle cgroup-Version, Memory/CPU/PID/IO-Limits und PSI | Linux |
+| `gpu` | GPU-Modell(e) | alle |
 | `memory` | RAM-Nutzung: verwendet / gesamt | sysinfo Crate |
 | `swap` | Swap-Nutzung: verwendet / gesamt | sysinfo Crate |
 | `disk` | Erste Festplatte: verwendet / gesamt / Dateisystem | sysinfo Crate |
 | `disk:health` | SMART-Gesundheit der ersten Festplatte | Linux, Windows |
 | `disk:io` | I/O-Zähler der ersten Festplatte | Linux, Windows |
 | `disk:inodes` | Inode-Nutzung der ersten Festplatte | Linux |
-| `battery` | Akkuprozentsatz und -status | Plattformspezifische Datei/Befehl |
+| `disk:partitions` | Gemountete Partitionen mit Größe, Dateisystem und Mount-Optionen | Linux, Windows |
+| `disk:devices` | Physische Speichergeräte, Modell, Größe und HDD/SSD | Linux, Windows |
+| `power_supplies` | Akkus, UPS, Netzteil, USB- und Wireless-Versorgung | Linux, macOS, Windows |
+| `sensors` | Hardware-Sensoren (Temperatur, Lüfter, Spannung, Leistung, Feuchte, Energie, PWM) mit Einheiten und Alarmen | Linux, macOS |
+| `firmware` | BIOS-, Board- und Chassis-Inventar | Linux, Windows |
+| `memory:hardware` | SMBIOS-Speichermodule und belegte/leere Slots | Linux, Windows |
+| `pci` | PCI-Geräte mit Treiber, PCIe-Link, NUMA und IOMMU-Details | Linux, Windows |
+| `displays` | Inventar verbundener Displays und physische Größe | Linux, Windows |
+| `battery` | Akkuprozentsatz und -status | alle |
 
 ### Modul: `cpu`
 
@@ -76,17 +111,25 @@ CPU: Apple M3 Pro (11)
 CPU: AMD Ryzen 9 7950X (16) @ 4.50 GHz
 ```
 
-### Modul: `cpu:temp` und `cpu:power`
+### Erweiterte CPU-Module
 
-Opt-in-Linux-Probes für CPU-Temperatur und -Leistung aus hwmon, Thermal Zones
-und RAPL. Werte werden nur gesammelt, wenn der Schlüssel in `modules` steht.
+Opt-in-CPU-Probes lesen detaillierte CPU-Daten; Werte werden nur gesammelt, wenn der Schlüssel in `modules` steht:
+
+- `cpu:temp` und `cpu:power` lesen Temperatur und Leistung aus hwmon, Thermal Zones und RAPL (Linux).
+- `cpu:vendor` meldet Vendor und Family/Model/Stepping.
+- `cpu:microcode` meldet die Microcode-Revision.
+- `cpu:topology` meldet Sockets, physische Kerne und Threads.
+- `cpu:caches` meldet Cache-Level und -Größen.
 
 ```
 CPU temp: 47.0 °C
 CPU power: 15.2 W
+CPU vendor: GenuineIntel family 6 model 158 stepping 10
+CPU microcode: 0xf4
+CPU topology: 1 socket · 6 cores · 12 threads
+CPU caches: L1 384 KiB · L2 1.5 MiB · L3 12 MiB
 ```
 
-### Modul: `gpu`
 ### Modul: `gpu`
 
 Zeigt GPU-Modell(e) an. Mehrere GPUs werden mit " / " verbunden.
@@ -125,29 +168,63 @@ Swap: 0 B / 0 B (0%)
 
 ### Modul: `disk`
 
-Zeigt die Nutzung, Gesamtkapazitat und den Dateisystemtyp der ersten erkannten Festplatte an.
+Zeigt die Nutzung, Gesamtkapazität und den Dateisystemtyp der ersten erkannten Festplatte an.
 
 ```
 Disk: 120.5 GiB / 256 GiB (47%) - ext4
 Disk: 0.00 GiB / 3.87 GiB (0%) - overlay
 ```
 
-### Modul: `disk:health`, `disk:io` und `disk:inodes`
+### Erweiterte Disk-Module
 
-Opt-in-Probes für die erste Festplatte:
+Opt-in-Probes für Speicher:
 
-- `disk:health` meldet SMART-Gesundheit, Temperatur, Wear-Level und
-  Power-on-Stunden, wenn Plattform/Treiber sie liefern (`N/A` sonst).
+- `disk:health` meldet SMART-Gesundheit, Temperatur, Wear-Level und Power-on-Stunden, wenn Plattform/Treiber sie liefern (`N/A` sonst).
 - `disk:io` meldet Lebenszeit-Lese-/Schreibzähler.
 - `disk:inodes` meldet Inode-Nutzung (`verwendet / gesamt (Prozent)`).
+- `disk:partitions` listet gemountete Partitionen mit Größe, Dateisystem und Mount-Optionen.
+- `disk:devices` listet physische Speichergeräte mit Modell, Größe und HDD/SSD-Typ.
 
 ```
 Disk health: Healthy · 38.0 °C · 4% wear · 1200 h
 Disk I/O: 512.00 GiB read / 340.50 GiB written
 Disk inodes: 1.2M / 7.8M (15%)
+Disk partitions: / 256 GiB ext4 rw,relatime · /boot 1 GiB vfat rw
+Disk devices: /dev/nvme0n1 512 GiB SSD (Samsung 980 PRO)
 ```
 
-### Modul: `battery`
+### Virtualisierung und cgroups
+
+- `virtualization` erkennt Hypervisoren und Container (Linux, macOS, Windows).
+- `cgroup` meldet die aktuelle cgroup-Version, Memory/CPU/PID/IO-Limits und PSI (Linux).
+
+```
+Virtualization: KVM / Docker
+Cgroup: v2 · memory 8 GiB · cpu.max 400000 100000 · pids 512
+```
+
+### Hardware-Inventar-Module
+
+Opt-in-Hardware-Inventarmodule:
+
+- `power_supplies`: Akkus, UPS, Netzteil, USB- und Wireless-Versorgung (Linux, macOS, Windows).
+- `sensors`: Hardware-Sensoren (Temperatur, Lüfter, Spannung, Leistung, Feuchte, Energie, PWM) mit Einheiten und Alarmen (Linux, macOS).
+- `firmware`: BIOS-, Board- und Chassis-Inventar (Linux, Windows).
+- `memory:hardware`: SMBIOS-Speichermodule und belegte/leere Slots (Linux, Windows).
+- `pci`: PCI-Geräte mit Treiber, PCIe-Link, NUMA und IOMMU-Details (Linux, Windows).
+- `displays`: Inventar verbundener Displays und physische Größe (Linux, Windows).
+
+Diese Probes begrenzen die Ausgabe mit mehreren Einträgen und lassen Seriennummern weg; Anzeigetexte werden bereinigt.
+
+```
+Power supplies: BAT0 85% Charging (51.2 Wh) · AC online
+Sensors: cpu 47.0 °C · fan1 1200 RPM · nvme 38.0 °C
+Firmware: BIOS 1.2.3 (2026-01-15) · Board X570 · Chassis Desktop
+Memory hardware: 2/4 slots used · 16 GiB DDR4-3200 (x2)
+PCI: 01:00.0 NVIDIA GA106 (nvidia) · PCIe 4.0 x16 · NUMA 0
+Displays: eDP-1 1920x1080 14" (309x174 mm) · HDMI-A-1 2560x1440 27"
+```
+
 ### Modul: `battery`
 
 Zeigt Akkuprozentsatz und Ladestatus an.
@@ -169,17 +246,17 @@ Erkennungsmethoden nach Plattform:
 
 ## Softwaremodule
 
-| Schlussel | Beschreibung | Quelle |
+| Schlüssel | Beschreibung | Quelle |
 |-----|-------------|--------|
-| `packages` | Gesamtpaketanzahl uber alle erkannten Manager | Plattformspezifische Befehle |
-| `packages:<name>` | Paketanzahl pro Manager (z. B. `packages:pacman`) | Einzelne Manager-Befehle |
+| `packages` | Gesamtpaketanzahl über alle erkannten Manager | Plattformspezifische Befehle |
+| `packages:<manager>` | Paketanzahl pro Manager (z. B. `packages:pacman`) | Einzelne Manager-Befehle |
 | `shell` | Aktueller Shell-Name | `$SHELL`-Umgebungsvariable |
 | `terminal` | Terminalemulator-Name | `$TERM_PROGRAM`, `$TERM` |
 | `wm` | Fenstermanager oder Desktop-Umgebung | `$XDG_CURRENT_DESKTOP` |
 
 ### Modul: `packages`
 
-Zeigt die Gesamtzahl der installierten Pakete an. Wenn mehrere Paketmanager erkannt werden, werden die Anzahl mit " + " verbunden.
+Zeigt die Gesamtzahl der installierten Pakete an. Wenn mehrere Paketmanager erkannt werden, werden die Anzahlen mit " + " verbunden.
 
 ```
 Packages: 657 (pacman) + 45 (flatpak) + 12 (snap)
@@ -187,15 +264,15 @@ Packages: 128 (brew)
 Packages: 24 (scoop)
 ```
 
-**Unterstutzte Paketmanager nach Plattform:**
+**Unterstützte Paketmanager nach Plattform:**
 
 | Plattform | Manager |
 |----------|----------|
-| Linux | pacman, dpkg, rpm, flatpak, snap, apk, nix-env, xbps-query, portage |
+| Linux | pacman, aur, xpm, xp, xpm-aur, dpkg, rpm, flatpak, snap, apk, nix-env, xbps-query, portage |
 | macOS | brew |
 | Windows | scoop, winget |
 
-### Modul: `packages:<name>`
+### Modul: `packages:<manager>`
 
 Zeigt die Anzahl eines bestimmten Paketmanagers einzeln an:
 
@@ -229,7 +306,7 @@ Terminal: Alacritty
 Terminal: xterm-256color
 ```
 
-Erkennungsprioritat: `$TERM_PROGRAM` > `$WT_SESSION` (Windows Terminal) > `$TERM`
+Erkennungspriorität: `$TERM_PROGRAM` > `$WT_SESSION` (Windows Terminal) > `$TERM`
 
 ### Modul: `wm`
 
@@ -248,12 +325,14 @@ Erkennung: Liest `$XDG_CURRENT_DESKTOP` und `$DESKTOP_SESSION`. Fallback auf "Ex
 
 ## Netzwerkmodule
 
-| Schlussel | Beschreibung | Quelle |
-|-----|-------------|--------|
-| `local_ip` | Erste Nicht-Loopback-IPv4-Adresse | Netzwerkschnittstellen-Aufzahlung |
-| `local_ip:v6` | Erste Nicht-Loopback-IPv6-Adresse | Netzwerkschnittstellen-Aufzahlung |
-| `public_ip` | Offentliche IP-Adresse (erfordert Netzwerk) | HTTP-Anfrage an offentliche API |
-| `interfaces` | Netzwerkschnittstellenliste mit MAC-Adressen und IPs | Netzwerkschnittstellen-Aufzahlung |
+| Schlüssel | Beschreibung | Plattform |
+|-----|-------------|------------|
+| `local_ip` | Erste Nicht-Loopback-IPv4-Adresse | alle |
+| `local_ip:v6` | Erste Nicht-Loopback-IPv6-Adresse | alle |
+| `public_ip` | Öffentliche IP-Adresse (erfordert Netzwerk) | alle |
+| `interfaces` | Netzwerkschnittstellenliste mit MAC-Adressen und IPs | alle |
+| `interfaces:link` | Link-Status, Geschwindigkeit, Duplex, Carrier und Drop-/Fehlerzähler | Linux, macOS, Windows |
+| `neighbors` | ARP/NDP-Nachbartabelle (Multicast-Einträge gefiltert) | Linux, macOS, Windows |
 | `dns` | Konfigurierte DNS-Server | Linux, Windows |
 | `wifi` | WLAN-SSID, Signal und Frequenz | Linux, Windows |
 
@@ -275,7 +354,7 @@ Local IPv6: 2a01:db8::1234:5678
 
 ### Modul: `public_ip`
 
-Ruft die offentliche IP-Adresse von einem externen Dienst ab. **Datenschutzhinweis:** Dies fuhrt eine HTTP-Anfrage an einen Drittanbieterdienst durch. Deaktivieren Sie dies mit `disable_ip_fetching: true` in Ihrer Konfiguration.
+Ruft die öffentliche IP-Adresse von einem externen Dienst ab. **Datenschutzhinweis:** Dies führt eine HTTP-Anfrage an einen Drittanbieterdienst durch. Deaktivieren Sie dies mit `disable_ip_fetching: true` in Ihrer Konfiguration.
 
 ```
 Public IP: 203.0.113.42
@@ -283,7 +362,7 @@ Public IP: 203.0.113.42
 
 Fallback-Reihenfolge: `ifconfig.me` > `api.ipify.org` > `icanhazip.com`
 
-Wird standardmaig 5 Minuten lang zwischengespeichert.
+Wird standardmäßig 5 Minuten lang zwischengespeichert.
 
 ### Modul: `interfaces`
 
@@ -292,6 +371,16 @@ Zeigt alle erkannten Netzwerkschnittstellen mit ihren MAC-Adressen und IP-Adress
 ```
 Interfaces: eth0 00:11:22:33:44:55 (192.168.1.42, fe80::211:22ff:fe33:4455)
 Interfaces: wlan0 AA:BB:CC:DD:EE:FF (10.0.0.5)
+```
+
+### Erweiterte Netzwerkmodule: `interfaces:link` und `neighbors`
+
+- `interfaces:link` meldet Link-Status, Geschwindigkeit, Duplex, Carrier und Drop-/Fehlerzähler.
+- `neighbors` meldet die ARP/NDP-Nachbartabelle mit gefilterten Multicast-Einträgen.
+
+```
+Interface link: eth0 up · 1000 Mb/s full · carrier 1 · rx errors 0 · tx drops 0
+Neighbors: 192.168.1.1 00:11:22:33:44:55 REACHABLE (eth0)
 ```
 
 ### Modul: `dns` und `wifi`
@@ -308,40 +397,22 @@ DNS: 1.1.1.1, 9.9.9.9
 WiFi: MyNetwork (wlan0) -52 dBm 5180 MHz
 ```
 
-Beide Schlüssel werden von `--share` standardmäßig ausgeblendet.
+## Share-Modus
 
-## Benutzer- und Sitzungsmodule
-## Benutzer- und Sitzungsmodule
-
-| Schlussel | Beschreibung | Quelle |
-|-----|-------------|--------|
-| `user` | Aktueller Benutzername | `$USER`- oder `$USERNAME`-Umgebungsvariable |
-| `datetime` | Aktuelles Datum und Uhrzeit | `date`-Befehl (Unix) oder PowerShell (Windows) |
-
-### Modul: `user`
-
-Zeigt den aktuellen Benutzernamen an.
-
-```
-User: xscriptor
-User: john
-```
-
-### Modul: `datetime`
-
-Zeigt das aktuelle Datum und die Uhrzeit im ISO-ahnlichen Format an.
-
-```
-Datetime: 2026-07-23 14:30:00
-```
+`--share` blendet standardmäßig die identifizierenden Module `user`,
+`hostname`/`host`, `header`, `local_ip`, `local_ip:v6`, `public_ip`,
+`interfaces` (einschließlich `interfaces:link`), `neighbors`, `dns`, `wifi`,
+`palette` und Plugin-Ausgaben aus. Weitere Ausschlüsse lassen sich über
+`share_hide` ergänzen.
 
 ## Spezialmodule
 
-| Schlussel | Beschreibung |
+| Schlüssel | Beschreibung |
 |-----|-------------|
 | `palette` | ANSI-Farbpalettenanzeige |
 | `header` | Benutzer@Hostname-Zeile (im Pac-Man-Layout verwendet) |
 | `sep` | Trennlinie (dargestellt als `---`) |
+| `plugin:<name>` | Modul eines installierten Plugins |
 
 ### Modul: `palette`
 
@@ -349,15 +420,15 @@ Zeigt die 8 Standard-ANSI-Farben im konfigurierten Palettenstil (Quadrate, Kreis
 
 ### Modul: `header`
 
-Zeigt eine `user@hostname`-Zeichenkette an. Wird hauptsachlich im Pac-Man-Layout als Titel verwendet.
+Zeigt eine `user@hostname`-Zeichenkette an. Wird hauptsächlich im Pac-Man-Layout als Titel verwendet.
 
 ### Modul: `sep`
 
-Fugt eine visuelle Trennlinie (`---`) zwischen Modulgruppen ein.
+Fügt eine visuelle Trennlinie (`---`) zwischen Modulgruppen ein.
 
 ## Plugin-Module
 
-Plugins stellen zusatzliche Module mit dem Schussel-Prafix `plugin:<name>` bereit:
+Plugins stellen zusätzliche Module mit dem Schlüssel-Präfix `plugin:<name>` bereit:
 
 ```jsonc
 {
@@ -370,4 +441,4 @@ Plugins stellen zusatzliche Module mit dem Schussel-Prafix `plugin:<name>` berei
 }
 ```
 
-Jedes Plugin kann eine oder mehrere Textzeilen zuruckgeben, die unter seinem Modulschlussel angezeigt werden. Siehe die [Plugins-Dokumentation](plugins) fur Details zu allen verfugbaren Plugin-Modulen.
+Jedes Plugin kann eine oder mehrere Textzeilen zurückgeben, die unter seinem Modulschlüssel angezeigt werden. Siehe die [Plugins-Dokumentation](plugins.md) für Details zu allen verfügbaren Plugin-Modulen.

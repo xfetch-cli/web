@@ -2,7 +2,9 @@
 
 ## Benchmark-Modus
 
-Das Flag `--benchmark` zeigt Zeitinformationen fur die parallele Probephase und die Gesamtausfuhrungszeit an:
+Für gemessene Latenz-, RSS-, Footprint- und Vergleichsergebnisse gegen fastfetch und andere Fetch-Tools unter macOS, Windows und Linux siehe die Seite [Benchmarks](benchmarks.md).
+
+Das Flag `--benchmark` gibt interne Erfassungszeiten für den aktuellen Lauf und die aktuelle Konfiguration aus:
 
 ```bash
 xfetch --benchmark
@@ -11,14 +13,18 @@ xfetch --benchmark
 Beispielausgabe:
 
 ```
-Parallel probes:   127ms
-Total time:        189ms
+--- Benchmark -------------------------------
+  Parallel (probes):             0.012s
+  Total:                         0.018s
+---------------------------------------------
 ```
 
-Benchmark-Zeitmessung umfasst:
+Die Zeitmessung umfasst:
 
-- **Parallele Proben:** GPU-Erkennung, Paketzahlung und offentlicher IP-Abruf (gleichzeitig ausgefuhrt uber `thread::scope`)
-- **Gesamtzeit:** Gesamte Ausfuhrung einschlieelich Konfigurationsladen, Modulsammlung, Rendering und Ausgabe
+- **Parallel (probes):** die gleichzeitige Probe-Phase (GPU, Akku, Datum/Uhrzeit, Pakete, öffentliche IP und Info-Plugins), ausgeführt über `thread::scope`
+- **Total:** den Schritt der Informationserfassung innerhalb von `Info::with_config` (Snapshot, Probe-Threads, Cache-Auflösung und Zweige erweiterter Module)
+
+Sie schließt Prozessstart, Konfigurationsladen und `pre_fetch`-Hooks, den Aufbau von `Info`, Rendering und Ausgabe nicht ein. Außerdem läuft sie einmalig mit deiner echten Konfiguration, sodass Plugins, Netzwerk-Probes, ein kalter Paket-Cache oder zusätzliche Module sie deutlich langsamer machen können als die Mediane auf der Seite [Benchmarks](benchmarks.md), die mit isolierter Konfiguration, warmem Cache und vielen Wiederholungen gemessen werden. Um diese Zahlen unter Linux zu reproduzieren, nutze `bash scripts/bench-linux.sh` aus dem xfetch-Repository (Windows: `powershell -File scripts/bench-windows.ps1`); es misst wiederholt den gesamten Prozess mit isolierten `HOME`/XDG-Pfaden.
 
 ## Cache-System
 
@@ -92,13 +98,15 @@ Das pluginbasierte Wettermodul fuhrt ebenfalls externe API-Aufrufe durch. Um es 
 `--share` erzeugt einen einfachen `key: value`-Bericht ohne Logo, Icons, Farben
 oder Box-Layouts, zum Einfügen in Issues, Chats oder Dokumentation. Er blendet
 identifizierende Module standardmäßig aus: `user`, `hostname`/`host`, `header`,
-`local_ip`, `local_ip:v6`, `public_ip`, `interfaces`, die `palette`-Zeile und
-alle Plugin-Ausgaben. Seit 1.0.6 werden auch `dns` und `wifi` ausgeblendet.
+`local_ip`, `local_ip:v6`, `public_ip`, `interfaces` (einschließlich
+`interfaces:link`), `neighbors`, `dns`, `wifi`, die `palette`-Zeile und alle
+Plugin-Ausgaben. Seit 1.0.8 werden zusätzlich `neighbors` und `interfaces:link`
+ausgeblendet, neben `dns` und `wifi` seit 1.0.6.
 
 ```bash
 xfetch --share
 xfetch --share --json
-xfetch --share --layout compact
+xfetch --share --config ~/.config/xfetch/config.jsonc
 ```
 
 `share_hide` ergänzt exakte Schlüssel oder die Gruppenselektoren `packages`
@@ -106,10 +114,9 @@ xfetch --share --layout compact
 eingebaute Liste wird immer angewendet. Der Share-Modus führt keine
 Info-Plugins, Config-Provider, Effekte, Logo-Animationen oder
 `post_render`-Layer-Hooks aus und deaktiviert den Public-IP-Abruf. Er akzeptiert
-nur `--json` und `--config`.
+nur `--json` und ein optionales `--config <PATH>`.
 
-## Plattformubergreifendes Verhalten
-## Plattformubergreifendes Verhalten
+## Plattformübergreifendes Verhalten
 
 xfetch passt sich automatisch an das Betriebssystem an.
 
@@ -120,8 +127,8 @@ xfetch passt sich automatisch an das Betriebssystem an.
 | GPU | `lspci -mm` | `system_profiler SPDisplaysDataType` | `wmic` oder PowerShell |
 | Akku | `/sys/class/power_supply/BAT*` | `pmset -g batt` | `wmic path Win32_Battery` |
 | Shell | `$SHELL` | `$SHELL` | Prozess-Elternkette durchlaufen |
-| Datum/Uhrzeit | `date`-Befehl | `date`-Befehl | PowerShell |
-| Pakete | pacman, dpkg, rpm, flatpak, snap, apk, nix-env | brew | scoop, winget |
+| Datum/Uhrzeit | `date`-Befehl (In-Process-Formate unter macOS) | In-Process | Native Plattform-API |
+| Pakete | pacman, aur, xpm, xp, xpm-aur, dpkg, rpm, flatpak, snap, apk, nix-env | brew | scoop, winget |
 | Konfigurationspfad | `~/.config/xfetch/` | `~/Library/Application Support/xfetch/` | `%APPDATA%/xfetch/` |
 | Cache-Pfad | `~/.cache/xfetch/` | `~/Library/Caches/xfetch/` | `%LOCALAPPDATA%/xfetch/` |
 | Binary-Name | `xfetch-plugin-<name>` | `xfetch-plugin-<name>` | `xfetch-plugin-<name>.exe` |
@@ -229,7 +236,6 @@ sind:
 Siehe [Layer](layers) für das Protokoll und die Autorendokumentation.
 
 ## CLI-Automatisierung
-## CLI-Automatisierung
 
 Die vollständige Befehlsreferenz steht in [CLI-Referenz](cli.md). Die wichtigsten Automatisierungspunkte:
 
@@ -265,10 +271,11 @@ xfetch verwendet mehrere Leistungsoptimierungen:
 Die folgenden Proben laufen gleichzeitig mit Rusts `thread::scope`:
 
 - GPU-Erkennung
-- Paketzahlung
-- Offentlicher IP-Abruf
+- Paketzählung
+- Öffentlicher IP-Abruf
+- Erweiterte Opt-in-CPU-/Inventar-Probes unter Linux
 
-Dies reduziert die Gesamtausfuhrungszeit durch parallele Ausfuhrung von E/A-gebundenen Operationen.
+Dies reduziert die Gesamtausführungszeit durch parallele Ausführung von E/A-gebundenen Operationen. In 1.0.8 löst der Linux-Fetch-Pfad GPU-Namen aus `/sys/bus/pci/devices` + `pci.ids` auf (mit `lspci -mm`-Fallback), nutzt einen einzigen `getifaddrs`-Durchlauf für reine Adress-Netzwerkmodule, führt xpm/pacman-Paketdatenbank-Scans auf begrenzten Scoped-Worker-Threads aus und lädt nur die angeforderten `sinf`-Hardware-Abschnitte. macOS-Probes nutzen IOKit für GPU und Akku, In-Process-Datetime und das Opt-in-Fast-Disk-Listing (`DiskRefreshKind::with_fast_storage()`). Der Windows-Fetch-Pfad durchläuft nur Prozess-Ahnen für die Shell-Erkennung, liest `%APPDATA%`/`%LOCALAPPDATA%` direkt, startet sinf-Snapshot und Probe-Threads parallel und zählt Scoop-Apps direkt aus seinen Apps-Verzeichnissen mit `scoop list` als Fallback. Siehe [Benchmarks](benchmarks.md) für gemessene Ergebnisse.
 
 ### Lazy Initialization
 

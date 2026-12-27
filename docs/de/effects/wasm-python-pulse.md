@@ -4,16 +4,19 @@ Zeilenweiser Reveal mit wachsendem Block-Gradient-Cursor, geschrieben in Python
 und mit `componentize-py` zu einer WebAssembly-Komponente kompiliert. Der letzte
 Frame entspricht exakt dem gerenderten Inhalt, Verkettung ist also nahtlos.
 
-- **Runtime:** WebAssembly-Komponente, World `effect`.
+- **Runtime:** WebAssembly-Komponente, World `effect`, bereitgestellt von der optionalen `wasm`-Schicht aus `xfetch-layers/wasm`.
 - **Artefakt:** `wasm-python-pulse.wasm`.
-- **Plattformen:** Linux, macOS und Windows in einem Wasm-fähigen xfetch-Build.
+- **Plattformen:** Linux, macOS und Windows mit installierter optionaler `wasm`-Laufzeitschicht (`xfetch install wasm`).
 - **Fähigkeiten:** keine (nur `log`); der Host erzwingt die Manifest-Deadline
   über Epoch Interruption.
 - **Toolchain:** `componentize-py` >= 0.25.
 
 ## Bauen und installieren
 
+WebAssembly-Unterstützung ist nicht in das Kern-Binary gelinkt. Installiere zuerst die optionale `wasm`-Laufzeitschicht mit `xfetch install wasm` (oder `xfetch layer install wasm`); ohne sie melden Wasm-Effekte einen Installationshinweis. Native Effekte brauchen sie nicht.
+
 ```bash
+xfetch install wasm
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
@@ -23,6 +26,8 @@ xfetch effects install wasm-python-pulse
 # oder aus einem lokalen Checkout
 xfetch effects install ./effects/wasm-python-pulse
 ```
+
+Kataloginstallationen laden das vorgebaute `.wasm`-Artefakt herunter, das durch `artifact_url` und `sha256` im Manifest gepinnt ist; ein lokaler Checkout baut bei Bedarf über das Manifest. `--source` erzwingt einen Build und `--prebuilt` verlangt ein veröffentlichtes Artefakt.
 
 ## Konfiguration
 

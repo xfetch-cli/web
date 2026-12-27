@@ -128,9 +128,11 @@ al sistema.
 El autor escribe la capa
   -> compila binario nativo o artefacto wasm + xfetch-layer.json
   -> publica una entrada de catálogo (kind: "layer")
-  -> el usuario ejecuta xfetch layer install <name>
+  -> opcionalmente publica artefactos nativos prebuilt (xfetch-artifacts.json)
+  -> el usuario ejecuta xfetch layer install <name> (o xfetch install <name>)
      -> el core resuelve catálogo/repo/fuente
-     -> compila o descarga el artefacto
+     -> prefiere un artefacto prebuilt verificado para el target del host
+     -> o compila desde source con --source / si no hay artefacto
      -> escribe artefacto + sidecar + recibo de instalación de forma atómica
   -> el usuario ejecuta xfetch <name> [args...]
   -> opcional: el usuario añade la capa a la lista "layers" de la config
@@ -141,14 +143,18 @@ Comandos de gestión:
 
 ```bash
 xfetch layer install <name|path|url>
+xfetch install <name>
 xfetch layer install <path> --repo <repo>
 xfetch layer install <wasm-url> --sha256 <64-hex>
+xfetch layer install <name> --prebuilt
+xfetch layer install <name> --source
 xfetch layer list
 xfetch layer list --verbose
 xfetch layer info <name>
 xfetch layer search <query>
 xfetch layer available
 xfetch layer update <name>
+xfetch layer update --all
 xfetch layer update --all --check
 xfetch layer rollback <name>
 xfetch layer remove <name>
@@ -160,6 +166,7 @@ Aliases:
 xfetch layers ...      # igual que xfetch layer ...
 xfetch capas ...       # igual que xfetch layer ...
 xfetch addon layer ... # forma unificada de la familia addon
+xfetch install <name>  # igual que xfetch layer install <name>
 ```
 
 ## Cuándo construir una capa
@@ -170,8 +177,8 @@ Construye una capa cuando la feature:
 - puede vivir fuera del binario y del ciclo de release del core;
 - se beneficia de versionado e instalación independientes;
 - puede necesitar modificar la salida del fetch de forma opt-in;
-- debe agruparse en un repo de capa, por ejemplo `dev`, `git` o
-  `security`.
+- debe agruparse en un repo de capa, por ejemplo `dev`, `git`, `security`,
+  `net` o `wasm`.
 
 No construyas una capa cuando la feature:
 
@@ -193,15 +200,19 @@ No construyas una capa cuando la feature:
 
 ## Estado actual de la implementación
 
-Implementado en las ramas locales `dev`:
+Implementado:
 
 - protocolo versión 1 y `kind: "layer"`;
-- crate `xfetch-layer-api` y world `layer` en WIT;
-- dispatch directo `xfetch <name>`;
-- ejecución nativa y wasm;
+- crate `xfetch-layer-api` 0.3.3 y world `layer` en `xfetch:runtime@0.1.0`;
+- dispatch directo `xfetch <name>` y el alias `xfetch install <name>`;
+- ejecución nativa y wasm; el runtime wasm se distribuye como la capa oficial
+  opcional `wasm` (`xfetch install wasm`) y el core ya no enlaza wasmtime;
 - `describe`;
 - `pre_fetch` y `post_render`;
 - install, list, info, search, update, rollback, remove;
+- artefactos nativos prebuilt vía `xfetch-artifacts.json`, verificación SHA-256,
+  política de install/update con `--prebuilt`/`--source`, errores fail-closed;
+- rutas oficiales para `dev`, `security`, `git`, `net` y `wasm`;
 - recibos, backup, doctor, paths, schema kinds, listado y describe en TUI;
 - tests y snapshots de ayuda.
 

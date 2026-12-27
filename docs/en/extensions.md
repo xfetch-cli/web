@@ -21,33 +21,33 @@ Extensions run **after theme merge, in declaration order**. Each extension recei
 
 ## Installation
 
-Extensions are installed to `~/.config/xfetch/extensions/`:
+Extensions are installed to `~/.config/xfetch/extensions/` (or `%APPDATA%\xfetch\extensions\` on Windows):
 
 ```bash
-cp xfetch-extension-<name> ~/.config/xfetch/extensions/
-```
+# Install from the official catalog
+xfetch extension install config-roulette
 
-Or use the CLI:
-
-```bash
-xfetch extension install ./path/to/extension-binary
+# Or install a local binary/path
+xfetch extension install ./path/to/xfetch-extension-config-roulette
 xfetch extension list
-xfetch extension remove <name>
+xfetch extension remove config-roulette
 ```
 
-Extension binaries follow the naming convention `xfetch-extension-<name>` (`.exe` on Windows).
+Extension binaries follow the naming convention `xfetch-extension-<name>` (`.exe` on Windows). Remote name installs download the published prebuilt artifact first — wasm extensions pin `artifact_url` + `sha256` in their manifest; native extensions publish per-target URLs and SHA-256 digests in `xfetch-artifacts.json` — so no Rust toolchain is needed. If no artifact exists for the platform, or with `--source`, xfetch clones the repository and builds with `cargo build --release`. Use `--prebuilt` to require a published artifact and `--sha256 <64-hex-digest>` to pin a direct or remote wasm artifact from an independent channel. `--all` continues after individual failures and prints a summary; the catalog (`index.json`) can be overridden with `XFETCH_EXTENSION_INDEX`, and `--offline` blocks catalog and remote installs.
 
 ### Addon Lifecycle
 
-Installs write an `.install.json` receipt with the version, source, repository, path, SDK version and artifact SHA-256.
+Installs write an `.install.json` receipt with the version, source, repository, path, SDK version and artifact SHA-256, and keep the previous artifact as `.bak` for rollback. Updates prefer the prebuilt artifact; `--prebuilt` requires an artifact and `--source` rebuilds from the recorded source. The unified form `xfetch addon extension <action>` accepts the same actions.
 
 ```bash
 xfetch extension update --all --check
 xfetch extension update <name>
+xfetch extension update --source <name>
 xfetch extension rollback <name>
 xfetch extension install --all --force
 xfetch extension info <name>
 xfetch extension search <query>
+xfetch extension available
 xfetch extension list --verbose
 ```
 
@@ -140,6 +140,8 @@ when the user saves. Requests without these fields keep working unchanged.
 | [layout-override](extensions/layout-override) | Overrides the layout and/or modules at config load time |
 
 ### WebAssembly Extensions
+
+WebAssembly support is not linked into the core binary: it lives in the optional `wasm` layer from `xfetch-layers/wasm`. Install it once with `xfetch install wasm` (or `xfetch layer install wasm`) before installing or running wasm extensions; without the layer, wasm extensions report an install hint. Native extensions are unaffected and do not need the layer.
 
 | Extension | Language | Description |
 |-----------|----------|-------------|

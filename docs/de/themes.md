@@ -52,7 +52,7 @@ Die Zusammenfuhrung verwendet `deep_merge()`, das Schlussel fur Schlussel arbeit
 
 ## Theme-Dateiformat
 
-Eine Theme-Datei ist ein JSONC-Dokument, das nur visuelle Felder enthalt. Sie darf `modules` oder `info_plugins` nicht enthalten.
+Eine Theme-Datei ist ein JSONC-Dokument, das nur visuelle Felder enthält. Sie darf `modules`, `info_plugins`, `config_providers` oder andere nicht-visuelle Schlüssel nicht enthalten; nicht-visuelle Schlüssel werden bei der Installation abgelehnt und beim Merge ignoriert.
 
 ```jsonc
 {
@@ -74,15 +74,15 @@ Eine Theme-Datei ist ein JSONC-Dokument, das nur visuelle Felder enthalt. Sie da
 
 | Feld | Typ | Beschreibung |
 |------|-----|-------------|
-| `layout` | `string` oder `null` | Name des Layout-Stils |
-| `colors` | `object` | Modulspezifische Farbzuordnung |
+| `layout` | `string` oder `null` | Name des Layout-Stils: `default`, `section`, `section-box`, `custom-x`, `right`, `pacman`, `side-block`, `tree`, `box`, `line`, `dots`, `bottom_line`, `compact`, `minimal`, `horizontal`, `bottom` |
+| `colors` | `object` | Modulspezifische Farbzuordnung; Schlüssel können `plugin:<name>` enthalten |
 | `palette_style` | `string` oder `null` | Palettenanzeige: `squares`, `circles`, `triangles`, `lines` |
 | `show_colors` | `boolean` | Inline-ANSI-Farbindikatoren ein-/ausschalten |
-| `logo_path` | `string` oder `null` | Pfad zu einer Logo-Datei |
-| `logo_color` | `string` oder `null` | Farbe fur ASCII-Logos (Name, Hex oder RGB) |
-| `logo_colors` | `array` oder `null` | Farben pro Zeile fur ASCII-Logos (`Zeile i` verwendet `logo_colors[i % len]`) |
-| `header_icons` | `array` oder `null` | Header-Icons fur Pac-Man-Layout |
-| `footer_text` | `string` oder `null` | Footer-Text fur Pac-Man-Layout |
+| `logo_path` | `string` oder `null` | Pfad zu einer Logo-Datei (ASCII, PNG, JPEG) |
+| `logo_color` | `string` oder `null` | Farbe für ASCII-Logos (Name, Hex oder RGB) |
+| `logo_colors` | `array` oder `null` | Farben pro Zeile für ASCII-Logos (`Zeile i` verwendet `logo_colors[i % len]`); hat Vorrang vor `logo_color` |
+| `header_icons` | `array` oder `null` | Header-Icons für Pac-Man-Layout |
+| `footer_text` | `string` oder `null` | Footer-Text für Pac-Man-Layout |
 
 Themes enthalten keine `icons` — die Icon-Wahl ist Sache der Schriftart des Benutzers; der Kern fullt Icons aus den eingebauten Standards auf.
 
@@ -110,28 +110,40 @@ xfetch theme remove nord
 # Aktuelle visuelle Konfiguration als Theme-Datei exportieren
 xfetch theme export my-theme
 
+# Ein Theme für einen Lauf anwenden, ohne die Konfiguration zu bearbeiten
+xfetch --theme nord
+
+# Maschinenlesbare Theme-Liste
+xfetch --json theme list
+
 # Remote-Registry
 xfetch theme search dark
 xfetch theme info nord
 xfetch theme install nord
+xfetch theme install nord --force
+xfetch theme update nord
 xfetch theme update --all --check
 xfetch theme list --json
 ```
 
-Die Registry liegt in `xfetch-cli/themes`; sie lässt sich mit `XFETCH_THEME_INDEX` überschreiben. Installierte Themes schreiben ein `.xfetch-meta.json`-Sidecar mit Version und Quelle. `theme search`, `theme info`, `theme install` und `theme update` sind mit `--offline` blockiert. Alle akzeptieren `--json`.
+Die Registry liegt unter `https://raw.githubusercontent.com/xfetch-cli/themes/main/index.json`; sie lässt sich mit `XFETCH_THEME_INDEX` überschreiben. Installierte Themes schreiben ein `.<name>.xfetch-meta.json`-Sidecar mit Version und Quelle, und `theme list` enthält diese Metadaten. `theme search`, `theme info`, `theme install` und `theme update` sind mit `--offline` blockiert. Alle akzeptieren `--json`; `theme update --check` endet mit Exit-Code 1, wenn ein Update verfügbar ist.
 
 ### Exportverhalten
 
-`xfetch theme export <name>` erfasst den aktuellen Laufzeit-Status (nach der Zusammenfuhrung) und schreibt ihn nach `~/.config/xfetch/themes/<name>.jsonc`. Dies ermoglicht es, dein Aussehen zu teilen, ohne deine Modulliste offenzulegen.
+`xfetch theme export <name>` erfasst den aktuellen Laufzeit-Status (nach der Zusammenführung) und schreibt ihn nach `~/.config/xfetch/themes/<name>.jsonc`. Dies ermöglicht es, dein Aussehen zu teilen, ohne deine Modulliste offenzulegen.
 
-Die exportierte Datei enthalt nur:
+Die exportierte Datei enthält nur:
 - `layout`
 - `colors`
 - `palette_style`
 - `header_icons`
 - `footer_text`
 - `logo_path`
+- `logo_color`
+- `logo_colors`
 - `show_colors`
+
+Icons werden nie exportiert.
 
 ## Abwartskompatibilitat
 
@@ -155,9 +167,9 @@ Das Theme-System ist vollstandig abwartskompatibel:
         tree-compact.jsonc
 ```
 
-## Integrierte Themes
+## Offizielle Theme-Registry
 
-Das offizielle Theme-Repository befindet sich unter `github.com/xfetch-cli/themes`, registriert uber `index.json` mit Theme-Dateien unter `colors/`:
+Themes werden aus der offiziellen Registry unter `github.com/xfetch-cli/themes` installiert; sie sind nicht im Kern-Binary enthalten. Die Registry ist in `index.json` definiert, mit Theme-Dateien unter `colors/`. Nutze `xfetch theme search`, `xfetch theme info <name>` oder das `theme-manager`-Plugin, um die vollständige Liste zu durchsuchen. Repräsentative Themes:
 
 | Theme | Layout | Stil |
 |-------|--------|------|
@@ -176,8 +188,10 @@ Das offizielle Theme-Repository befindet sich unter `github.com/xfetch-cli/theme
 | `oslo` | compact | Kompaktes Layout mit kuhler Blau-, Cyan- und Wei-Palette |
 | `paris` | box | Box-Layout mit Rot-, Magenta- und Wei-Palette |
 | `praha` | section | Abschnitts-Layout mit Rot- und Magenta-Palette, Dreiecks-Swatches |
-| `tokio` | horizontal | Horizontales Layout mit Rot-, Wei- und Magenta-Palette |
-| `x` | section | Abschnitts-Layout mit Cyan-, Magenta- und Wei-Akzenten |
+| `tokio` | horizontal | Horizontales Layout mit Rot-, Weiß- und Magenta-Palette |
+| `x` | section | Abschnitts-Layout mit Cyan-, Magenta- und Weiß-Akzenten |
+
+Der Registry-Index enthält außerdem viele Editor- und Terminal-Paletten — zum Beispiel Varianten von `dracula-soft`, `dracula-pro`, `one-dark`, `tokyo-night`, `gruvbox`, `catppuccin`, `solarized`, `monokai`, `kanagawa`, `rose-pine`, `everforest`, `nord-aurora`, `nord-frost`, `ayu`, `material`, `night-owl`, `synthwave-84`, `cyberpunk`, `zenburn` und `papercolor`.
 
 ## Implementierungsdetails
 

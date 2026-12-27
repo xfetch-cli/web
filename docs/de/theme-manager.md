@@ -113,7 +113,7 @@ Theme Manager -- 83 themes available
   dracula  xscriptor  section  (#dark #dracula #popular)
        Dark magenta, red, and cyan palette inspired by the Dracula color scheme.
 
-  nord  xscriptor  section  (#light #nord #arctic #minimal)
+  nord  xscriptor  section  (#dark #nord #arctic #minimal)
        Cool blue and arctic cyan palette based on the Nord color scheme.
 
   catppuccin-mocha  xscriptor  section  (#dark #catppuccin #mocha #pastel)
@@ -127,6 +127,8 @@ Theme Manager -- 83 themes available
 
   tree-compact  xscriptor  tree  (#tree #hierarchical #compact #nested)
        Hierarchical tree layout with a cool blue-green color scheme.
+
+  ...
 ```
 
 ### Ausgabe von install
@@ -159,8 +161,9 @@ Die Registry ist eine JSON-Datei, die Metadaten zu allen verfugbaren Themes enth
 | `description` | Kurzbeschreibung des Themes |
 | `layout` | Standard-Layout des Themes |
 | `palette_style` | Standard-Paletten-Anzeigestil |
-| `tags` | Durchsuchbare Schlagworter |
+| `tags` | Durchsuchbare Schlagwörter |
 | `source` | URL zum Herunterladen der Theme-JSONC-Datei |
+| `screenshot` | Optionale URL zu einem Vorschau-Screenshot |
 
 ## Benutzerdefinierte Registry
 

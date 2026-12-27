@@ -131,9 +131,11 @@ direkter Systemzugriff.
 Autor schreibt einen Layer
   -> baut native Binärdatei oder Wasm-Artefakt + xfetch-layer.json
   -> veröffentlicht einen Katalogeintrag (kind: "layer")
-  -> Nutzer führt xfetch layer install <name> aus
+  -> veröffentlicht optional vorgebaute native Artefakte (xfetch-artifacts.json)
+  -> Nutzer führt xfetch layer install <name> (oder xfetch install <name>) aus
      -> Core löst Katalog/Repository/Quelle auf
-     -> baut oder lädt Artefakt herunter
+     -> bevorzugt ein verifiziertes Prebuilt-Artefakt für das Host-Target
+     -> oder baut mit --source / ohne Artefakt aus dem Quellcode
      -> schreibt Artefakt + Sidecar + Installations-Receipt atomar
   -> Nutzer führt xfetch <name> [args...] aus
   -> optional: Nutzer fügt den Layer der Konfigurationsliste "layers" hinzu
@@ -144,14 +146,18 @@ Verwaltungsbefehle:
 
 ```bash
 xfetch layer install <name|path|url>
+xfetch install <name>
 xfetch layer install <path> --repo <repo>
 xfetch layer install <wasm-url> --sha256 <64-hex>
+xfetch layer install <name> --prebuilt
+xfetch layer install <name> --source
 xfetch layer list
 xfetch layer list --verbose
 xfetch layer info <name>
 xfetch layer search <query>
 xfetch layer available
 xfetch layer update <name>
+xfetch layer update --all
 xfetch layer update --all --check
 xfetch layer rollback <name>
 xfetch layer remove <name>
@@ -163,6 +169,7 @@ Aliase:
 xfetch layers ...     # dasselbe wie xfetch layer ...
 xfetch capas ...      # dasselbe wie xfetch layer ...
 xfetch addon layer ...  # einheitliche Addon-Familienform
+xfetch install <name> # dasselbe wie xfetch layer install <name>
 ```
 
 ## Wann ein Layer gebaut werden sollte
@@ -173,8 +180,8 @@ Baue einen Layer, wenn das Feature:
 - außerhalb der Core-Binärdatei und des Core-Release-Zyklus leben kann;
 - von unabhängiger Versionierung und Installation profitiert;
 - die Fetch-Ausgabe auf eine Art ändern muss, die Opt-in ist;
-- in einem Layer-Repository gruppiert werden sollte, etwa `dev`, `git` oder
-  `security`.
+- in einem Layer-Repository gruppiert werden sollte, etwa `dev`, `git`,
+  `security`, `net` oder `wasm`.
 
 Baue keinen Layer, wenn das Feature:
 
@@ -198,15 +205,21 @@ Baue keinen Layer, wenn das Feature:
 
 ## Aktueller Implementierungsstand
 
-Implementiert in den lokalen `dev`-Branches:
+Implementiert:
 
 - Protokollversion 1 und `kind: "layer"`;
-- Crate `xfetch-layer-api` und WIT-World `layer`;
-- direkter Dispatch über `xfetch <name>`;
-- native und Wasm-Ausführung;
+- Crate `xfetch-layer-api` 0.3.3 und World `layer` in
+  `xfetch:runtime@0.1.0`;
+- direkter Dispatch über `xfetch <name>` und der Alias `xfetch install <name>`;
+- native und Wasm-Ausführung; die Wasm-Runtime wird als optionaler offizieller
+  Layer `wasm` (`xfetch install wasm`) ausgeliefert und der Core linkt wasmtime
+  nicht mehr;
 - `describe`;
 - `pre_fetch` und `post_render`;
 - install, list, info, search, update, rollback, remove;
+- vorgebaute native Artefakte über `xfetch-artifacts.json`, SHA-256-Prüfung,
+  `--prebuilt`/`--source`-Install/Update-Richtlinie, fail-closed Fehler;
+- offizielle Routing-Einträge für `dev`, `security`, `git`, `net` und `wasm`;
 - Receipts, Backup, Doctor, Pfade, Schema-Arten, TUI-Auflistung und
   -Beschreibung;
 - Tests und Help-Snapshots.

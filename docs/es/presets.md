@@ -251,7 +251,7 @@ La configuración principal habilita la ruleta:
 
 ### Predefinidos de Invitados WebAssembly
 
-El [repositorio de configs](https://github.com/xfetch-cli/configs) incluye `plugins/wasm-guests/` con dos predefinidos que combinan los plugins y efectos wasm:
+El [repositorio de configs](https://github.com/xfetch-cli/configs) incluye `plugins/wasm-guests/` con dos predefinidos que combinan los plugins y efectos wasm. Instala antes la capa opcional de runtime WebAssembly con `xfetch install wasm` (o `xfetch layer install wasm`); sin ella, los addons wasm muestran un aviso de instalación.
 
 ```bash
 xfetch --config plugins/wasm-guests/presets/wasm_showcase.jsonc

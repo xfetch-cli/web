@@ -28,7 +28,7 @@ description = "Informes de inventario offline verificables para xfetch"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-xfetch-layer-api = "0.3"
+xfetch-layer-api = "0.3.3"
 ```
 
 El nombre del binario debe ser `xfetch-layer-<name>`. El nombre del paquete
@@ -280,12 +280,80 @@ xfetch layer list --verbose
 ```
 
 El instalador copia el binario a `~/.config/xfetch/layers/`, escribe un recibo y
-elimina un artefacto wasm antiguo con el mismo nombre.
+elimina un artefacto wasm antiguo con el mismo nombre. Si el source contiene
+`xfetch-layer.json` o `layer.json`, se copia junto al binario como sidecar de la
+capa; sin manifiesto, se elimina un sidecar viejo de una instalación anterior.
+Las instalaciones directas de archivo nativo copian un manifiesto hermano
+(`<stem>.json`, `xfetch-layer.json` o `layer.json`) como sidecar en Windows y
+Linux, para que se descubran los guest runtime providers declarados por la capa.
+
+## Manifiesto y artefactos prebuilt
+
+`xfetch-layer.json` describe una capa nativa (`kind: "layer"`,
+`runtime: "native"`, entry `run`) y lleva `sdk_version` (actualmente `0.3.3`) y
+`min_xfetch_version` (para las capas oficiales actuales `1.0.5`, o `1.0.7` para
+la capa de runtime wasm). El sidecar del manifiesto controla
+`limits.timeout_ms` para comandos nativos y expone metadata `guest_runtime`
+cuando la capa provee un runtime.
+
+Un repositorio de capa nativa puede publicar binarios prebuilt para que las
+instalaciones de catálogo no necesiten Rust ni compilar en la máquina del
+usuario:
+
+```json
+{
+  "schema_version": 1,
+  "kind": "layer",
+  "artifacts": {
+    "x86_64-unknown-linux-gnu": {
+      "url": "https://github.com/xfetch-layers/demo/releases/download/v0.1.0/xfetch-layer-demo-x86_64-unknown-linux-gnu",
+      "sha256": "<digest-hex-64>"
+    }
+  }
+}
+```
+
+Poné `xfetch-artifacts.json` en la raíz del repositorio (o en el `path` de la
+entrada de catálogo; la raíz es el layout estándar y soportado). Cada entrada da
+una URL de binario crudo de release y su digest SHA-256 para una clave de target.
+Las claves de target se eligen de más específica a menos: triple completo del host
+(por ejemplo `x86_64-unknown-linux-gnu`), luego `<os>-<arch>`, `<arch>-<os>`, y
+`universal-apple-darwin` en macOS. Los assets binarios crudos de release siguen
+la convención `xfetch-layer-<name>-<target-triple>`; los assets Linux descargados
+con ese nombre infieren correctamente el nombre de capa.
+
+Política de instalación y actualización (comportamiento del core v1.0.8):
+
+- Las instalaciones de catálogo y `xfetch layer update` prefieren un artefacto
+  prebuilt publicado para el target del host. Los bytes descargados se verifican
+  contra el SHA-256 publicado antes de escribir; el `xfetch-layer.json` del repo
+  se descarga y escribe como sidecar instalado si existe.
+- `--prebuilt` exige un nombre de catálogo y un artefacto publicado para el host.
+  Rechaza paths locales, URLs y `--repo`, y falla en vez de caer a build desde
+  source. Sin `--prebuilt`, un artefacto ausente para la plataforma o `--source`
+  compila desde source.
+- `--source` fuerza build desde source aunque exista artefacto, y entra en
+  conflicto con `--prebuilt`. Los mismos flags aplican a `layer update` e
+  `install --all`.
+- `xfetch layer update <name>` sigue el método del recibo de instalación por
+  defecto; `--prebuilt`/`--source` lo reemplazan. `update --all` e `install --all`
+  usan la misma política (e `install --all` descarga artefactos prebuilt por
+  defecto).
+- Las instalaciones prebuilt son fail-closed: metadatos de artefacto inválidos o
+  inseguros, un `schema_version` no soportado, una URL de artefacto insegura y
+  mismatches de SHA-256 son errores. `update` es fail-closed ante errores de
+  metadatos/digest: mantiene la versión instalada y sale con código distinto de
+  cero en vez de recompilar silenciosamente desde una revisión source no fijada.
+- Las instalaciones directas por URL/archivo no usan `xfetch-artifacts.json`; se
+  copian directo y pueden usar `--sha256` para fijar un digest explícito.
 
 ## Checklist de capa nativa
 
 - [ ] El binario se llama `xfetch-layer-<name>`.
 - [ ] `Cargo.toml` tiene nombre y descripción.
+- [ ] `xfetch-layer-api` está fijado a `0.3.3` (o al SDK publicado actual).
+- [ ] `xfetch-layer.json` tiene `kind: "layer"`, `runtime: "native"`,
+      `sdk_version` y `min_xfetch_version` exactos.
 - [ ] `main` devuelve un `LayerResponse` en todos los caminos.
 - [ ] `describe` devuelve comandos/hooks útiles o usa el helper automático.
 - [ ] Los comandos validan sus propios argumentos.
@@ -295,4 +363,6 @@ elimina un artefacto wasm antiguo con el mismo nombre.
 - [ ] La capa no contacta la red salvo que la feature lo requiera.
 - [ ] La capa no asume que es dueña del terminal.
 - [ ] Los tests cubren comandos, describe y payloads de hooks.
+- [ ] Si se publican binarios prebuilt, `xfetch-artifacts.json` tiene URLs y
+      digests SHA-256 verificados para cada target soportado.
 - [ ] El README documenta instalación, uso y notas de seguridad.

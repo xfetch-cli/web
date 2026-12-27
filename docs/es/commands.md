@@ -6,10 +6,14 @@ pipeline del fetch: el core envía un request JSON y lee líneas de texto plano.
 
 ## Instalar y ejecutar
 
+Ambos comandos oficiales son invitados WebAssembly. El soporte WebAssembly no está enlazado en el binario del núcleo: instala primero la capa opcional `wasm` de `xfetch-layers/wasm` con `xfetch install wasm` (o `xfetch layer install wasm`); sin ella, los comandos wasm muestran un aviso de instalación. Los comandos nativos no la necesitan.
+
 ```bash
+xfetch install wasm
 xfetch command install github
 xfetch command install confighunter
 xfetch command list
+xfetch command search github
 xfetch command info github
 xfetch command update github
 xfetch command rollback github
@@ -22,9 +26,13 @@ xfetch run confighunter install cyberpunk
 ```
 
 Las instalaciones remotas prefieren artefactos prebuilt publicados y verifican
-su SHA-256. Usa `--source` para compilar, `--prebuilt` para exigir un artefacto
-y `--repo <url>` para instalar desde un fork o mirror. El catálogo por defecto
-es `xfetch-cli/commands/index.json`.
+su SHA-256 contra `artifact_url` + `sha256` en `xfetch-command.json`. Usa
+`--source` para compilar, `--prebuilt` para exigir un artefacto, `--sha256 <64-hex-digest>`
+para fijar un artefacto desde un canal independiente, y `--repo <url>` para
+instalar desde un fork o mirror. `--offline` bloquea catálogo e instalaciones
+remotas. El catálogo por defecto es
+`https://raw.githubusercontent.com/xfetch-cli/commands/main/index.json`; la
+forma unificada `xfetch addon command <action>` acepta las mismas acciones.
 
 ## Renderizar con el layout
 
@@ -44,15 +52,17 @@ Con `--json`, el core envuelve la salida como
 
 ### github
 
-Muestra información de un repositorio de GitHub desde `owner/repo` o una URL:
-nombre completo, autor, lenguajes, estrellas, forks, watchers, issues abiertas,
-licencia, actualización, URL y descripción. Corre como WebAssembly core module
-en sandbox con acceso HTTP limitado a `https://api.github.com/repos/*` y timeout
-de petición de 5 s dentro de un límite de 15 s.
+Muestra información de un repositorio de GitHub desde `owner/repo`, una URL de
+GitHub o `git@github.com:owner/repo.git`: nombre completo, autor, lenguajes,
+estrellas, forks, watchers, issues abiertas, licencia, actualización, URL y
+descripción. Corre como WebAssembly core module en sandbox con acceso HTTP
+limitado a `https://api.github.com/repos/*` y timeout de petición de 5 s dentro
+de un límite de 15 s.
 
 ### confighunter
 
-Lista, inspecciona e instala presets completos de `xfetch-cli/configs`:
+Lista, inspecciona e instala presets completos de `xfetch-cli/configs` (rama
+predeterminada `main`):
 
 ```bash
 xfetch run confighunter list [--branch <branch>]
@@ -62,10 +72,11 @@ xfetch run confighunter install <preset> [--branch <branch>] [--no-backup] [--no
 
 `info` imprime el checklist de requisitos (plugins, extensiones, fuentes,
 herramientas) y el README del preset. `install` descarga y verifica cada
-archivo por SHA-256, lo prepara en staging, hace backup de los archivos
-reemplazados por defecto, escribe el config en `~/.config/xfetch` e imprime un
-resumen. Solo tiene acceso de lectura/escritura a ese directorio y HTTP al host
-raw de configs.
+archivo por SHA-256, decodifica imágenes base64, lo prepara en staging, hace
+backup de los archivos reemplazados por defecto, escribe el config en
+`~/.config/xfetch` e imprime el README del preset con el checklist de
+requisitos. Solo tiene acceso de lectura/escritura a ese directorio y HTTP al
+host raw de configs.
 
 ## Escribir un comando
 
@@ -96,8 +107,9 @@ Un comando addon es un ejecutable o invitado WebAssembly con un manifiesto
 }
 ```
 
-- `runtime: "core"` compila a `wasm32-wasip1`; los comandos nativos también se
-  soportan y corren sin sandbox.
+- `runtime: "core"` compila a `wasm32-wasip1` y necesita la capa opcional `wasm`
+  en runtime; los comandos nativos también se soportan y corren sin sandbox ni
+  capa.
 - Las capacidades son deny-by-default: declara solo hosts HTTP, programas,
   montajes de filesystem y variables de entorno necesarios.
 - `artifact_url` y `sha256` son obligatorios para instalaciones prebuilt.
@@ -108,18 +120,18 @@ Request (stdin):
 {
   "version": 1,
   "kind": "command",
+  "command": "github",
   "args": ["rust-lang/rust"],
   "cwd": "/home/user/project",
-  "env": {},
-  "operation": "apply",
-  "admin": null
+  "env": {}
 }
 ```
 
 Response (stdout): texto plano, un campo por línea. No hay envoltura JSON; el
 core imprime las líneas tal cual. Usa stderr para diagnósticos y sal con código
-distinto de cero ante error. El `describe` de admin imprime metadatos JSON con
-nombre, versión, kind y usage. El crate `xfetch-command-api` responde esto
+distinto de cero ante error. Las peticiones admin `describe` añaden `operation: "describe"`
+y un objeto `admin` opcional, e imprimen metadatos JSON con nombre, versión,
+kind, descripción y usage. El crate `xfetch-command-api` responde esto
 automáticamente en comandos Rust.
 
 ## Entorno y catálogos
@@ -131,7 +143,7 @@ automáticamente en comandos Rust.
 | `XFETCH_COMMAND_DEV_DIR` | Directorio de desarrollo adicional |
 
 Ver el [Command SDK](https://github.com/xfetch-cli/api/blob/main/docs/command-sdk.md)
-y la [documentación del repo de comandos](https://github.com/xfetch-cli/commands/tree/main/docs).
+y el [repositorio de comandos](https://github.com/xfetch-cli/commands).
 
 ## Documentos relacionados
 

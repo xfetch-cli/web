@@ -41,4 +41,6 @@ Navega, busca e instala temas desde un registro remoto o local.
 | `info` | Muestra información detallada sobre un tema específico |
 | `install` | Descarga un tema a `~/.config/xfetch/themes/<nombre>.jsonc` |
 
+El archivo del tema se guarda en `~/.config/xfetch/themes/<nombre>.jsonc`. Los registros remotos se obtienen con `curl`; las rutas locales de registro (`/` o `~`) se leen directamente sin `curl`.
+
 Después de instalar un tema, actívalo con `xfetch theme set <nombre>` o añade `"theme": "<nombre>"` a tu `config.jsonc`.

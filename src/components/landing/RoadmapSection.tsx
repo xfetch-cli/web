@@ -16,7 +16,7 @@ export default function RoadmapSection() {
           id="roadmap-title"
           eyebrow="Direction"
           title="Roadmap"
-          lead="What's next for xfetch — from real-time stats in daemon mode to config hot-reload. Contributions welcome!"
+          lead="How xfetch grew from core modules to layers, WebAssembly guests and benchmarks — and what's still ahead. Contributions welcome!"
         />
 
         <div className="xf-roadmap-legend" data-reveal>

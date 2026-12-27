@@ -32,19 +32,25 @@ xfetch effects list
 xfetch effects remove glitch
 ```
 
-Effects are built with `cargo build --release` and installed to `~/.config/xfetch/effects/xfetch-effect-<name>` (or `%APPDATA%\xfetch\effects\` on Windows). The default repository is `https://github.com/xfetch-cli/effects.git`, overridable with the `XFETCH_EFFECT_REPO` environment variable.
+Installed effects live in `~/.config/xfetch/effects/` (or `%APPDATA%\xfetch\effects\` on Windows). The default repository is `https://github.com/xfetch-cli/effects.git`, overridable with the `XFETCH_EFFECT_REPO` environment variable; the catalog (`index.json`) can be overridden with `XFETCH_EFFECT_INDEX`. Remote name installs download the published prebuilt artifact first — wasm effects pin `artifact_url` + `sha256` in their manifest; native effects publish per-target URLs and SHA-256 digests in `xfetch-artifacts.json` — so no Rust toolchain is needed. If no artifact exists for the platform, or with `--source`, xfetch clones the repository and builds with `cargo build --release`. Use `--prebuilt` to require a published artifact and `--sha256 <64-hex-digest>` to pin a direct or remote wasm artifact from an independent channel.
+
+```bash
+xfetch effects install --all          # continues after failures and prints a summary
+```
 
 ### Addon Lifecycle
 
-Installs write an `.install.json` receipt with the version, source, repository, path, SDK version and artifact SHA-256.
+Installs write an `.install.json` receipt with the version, source, repository, path, SDK version and artifact SHA-256, and keep the previous artifact as `.bak` for rollback. Updates prefer the prebuilt artifact; `--prebuilt` requires an artifact and `--source` rebuilds from the recorded source. `--offline` blocks catalog and remote installs, and the unified form `xfetch addon effect <action>` accepts the same actions.
 
 ```bash
 xfetch effects update --all --check
 xfetch effects update <name>
+xfetch effects update --source <name>
 xfetch effects rollback <name>
 xfetch effects install --all --force
 xfetch effects info <name>
 xfetch effects search <query>
+xfetch effects available
 xfetch effects list --verbose
 ```
 
@@ -92,7 +98,7 @@ Multiple effects play one after another:
 | `duration_ms` | `number` or `null` | Total animation duration in milliseconds |
 | `fps` | `number` or `null` | Frames per second |
 | `args` | `object` or `null` | Free-form effect-specific arguments |
-| `timeout_secs` | `number` or `null` | Safety net in seconds: the core kills the effect process if it runs longer |
+| `timeout_secs` | `number` or `null` | Safety net in seconds: the core kills the effect process if it runs longer. Unset uses the 30 s default; `0` disables the cap |
 
 ## JSON Wire Protocol
 
@@ -138,6 +144,8 @@ The `lines` field contains the rendered content lines (icon + value per line) th
 
 Each frame has a `delay_ms` (how long to display it) and `lines` (the frame content). The response must be non-empty, and the last frame should reach the original final content — the core re-settles on the exact final content when playback ends.
 
+Admin `describe` requests are answered automatically by `xfetch-effect-api` 0.3.2+ through `read_effect_request()`, returning metadata (`name`, `version`, `kind`, `description`, optional `options`) instead of frames.
+
 ### Error Handling
 
 Effects must write errors to stderr and exit with a non-zero status code. xfetch skips the effect and renders the normal output if an error occurs.
@@ -150,6 +158,12 @@ Effects must write errors to stderr and exit with a non-zero status code. xfetch
 | [glitch](effects/glitch) | Stuttery scrambled flicker with corruption bursts, horizontal slices and dropped rows. Defaults: `duration_ms` 800, `fps` 30. Keeps ANSI escape sequences intact. |
 
 ### WebAssembly Effects
+
+WebAssembly support is not linked into the core binary: it lives in the
+optional `wasm` layer from `xfetch-layers/wasm`. Install it once with
+`xfetch install wasm` (or `xfetch layer install wasm`) before installing or
+running wasm effects; without the layer, wasm effects report an install hint.
+Native effects are unaffected and do not need the layer.
 
 [wasm-matrix](effects/wasm-matrix) (Rust) and
 [wasm-python-pulse](effects/wasm-python-pulse) (Python component) are
@@ -176,7 +190,7 @@ edition = "2024"
 
 [dependencies]
 serde_json = "1"
-xfetch-effect-api = { git = "https://github.com/xfetch-cli/api", package = "xfetch-effect-api" }
+xfetch-effect-api = "0.3"
 ```
 
 ```rust

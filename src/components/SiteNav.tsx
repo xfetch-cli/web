@@ -16,6 +16,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/#features", label: "Features", section: "features" },
   { href: "/#terminal", label: "Demo", section: "terminal" },
   { href: "/#install", label: "Install", section: "install" },
+  { href: "/#benchmarks", label: "Benchmarks", section: "benchmarks" },
   { href: "/#layouts", label: "Layouts", section: "layouts" },
   { href: "/previews", label: "Previews" },
   { href: "/#config", label: "Configure", section: "config" },
@@ -26,7 +27,17 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 // DOM order, not nav order, so the active link follows the page.
-const SECTION_IDS = ["install", "features", "terminal", "layouts", "config", "plugins", "layers", "roadmap"];
+const SECTION_IDS = [
+  "install",
+  "benchmarks",
+  "features",
+  "terminal",
+  "layouts",
+  "config",
+  "plugins",
+  "layers",
+  "roadmap",
+];
 
 const themeListeners = new Set<() => void>();
 
@@ -154,8 +165,9 @@ export default function SiteNav() {
           return;
         }
 
-        // The band can sit in a section without a nav entry (modules, usage,
-        // uninstall). Fall back to the last section whose top passed the line.
+        // The band can sit in a section without a nav entry (screens,
+        // architecture, modules, usage, uninstall). Fall back to the last
+        // section whose top passed the line.
         const passed = sections
           .map((section) => ({ id: section.id, top: section.offsetTop - window.scrollY }))
           .filter((item) => item.top <= 150)

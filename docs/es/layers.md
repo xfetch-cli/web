@@ -28,6 +28,8 @@ la capa se pasa como argumentos a la capa.
 - [Catálogo de enrutamiento](layers/repos/catalog.md)
 - [Capa dev](layers/repos/dev.md)
 - [Capa git](layers/repos/git.md)
+- [Capa net](layers/repos/net.md)
+- [Capa wasm](layers/repos/wasm.md)
 - [Security: visión general](layers/repos/security-overview.md)
 - [Security: uso](layers/repos/security-usage.md)
 - [Security: inventario y confianza](layers/repos/security-inventory.md)
@@ -41,10 +43,16 @@ la capa se pasa como argumentos a la capa.
 
 ```bash
 xfetch layer install <nombre>
+xfetch install <nombre>
 xfetch layer install ./layers/mi-capa
 xfetch layer install https://example.com/releases/layer.wasm --sha256 <digest-hex-64>
 xfetch layer install mi-capa --repo https://github.com/user/layers.git
+xfetch layer install dev --prebuilt
+xfetch layer install dev --source
 ```
+
+`xfetch install <nombre>` es un alias de `xfetch layer install <nombre>` para
+instalar una capa de runtime opcional como `wasm`.
 
 El instalador acepta:
 
@@ -60,16 +68,41 @@ mantener el source en la raíz, de modo que un repositorio sea un bundle con
 varias features. Las capas instaladas viven en `~/.config/xfetch/layers/` como
 `xfetch-layer-<nombre>` (o `.wasm` con manifiesto sidecar).
 
-Las instalaciones remotas prefieren artefactos prebuilt publicados y verifican
-su SHA-256. Usa `--source` para compilar, `--prebuilt` para exigir un artefacto
-y `--all` para instalar todas las entradas enrutadas.
+### Artefactos prebuilt
+
+Las instalaciones de catálogo y `xfetch layer update` prefieren un artefacto
+prebuilt publicado antes que compilar desde el código fuente. Las capas nativas
+anuncian una URL y un SHA-256 por target en `xfetch-artifacts.json` en la raíz
+del repositorio (o en el `path` de la entrada de catálogo); los binarios de
+release sin empaquetar se publican como assets de GitHub Release. Las capas wasm
+anuncian `artifact_url` y `sha256` en `xfetch-layer.json`. Ambos ficheros se
+leen del repositorio en el `ref` de la entrada de catálogo cuando existe, y los
+bytes del artefacto se verifican contra el SHA-256 antes de instalar.
+
+- `--prebuilt` exige un artefacto publicado para el target del host. Solo se
+  aplica a nombres de catálogo y falla en vez de caer a una compilación desde
+  source.
+- `--source` compila desde source aunque haya un artefacto prebuilt disponible.
+- `--prebuilt` y `--source` son mutuamente excluyentes.
+- `xfetch layer update <nombre>` sigue el método registrado en el receipt de
+  instalación; `--prebuilt` y `--source` lo reemplazan. `install --all` y
+  `update --all` usan la misma política.
+- Las instalaciones prebuilt son fail-closed: los metadatos de artefacto
+  ausentes o inválidos y los errores de SHA-256 se informan como errores en vez
+  de recompilar silenciosamente desde source. Si no hay artefacto publicado para
+  la plataforma, una instalación o actualización normal cae a build desde source
+  salvo que se haya pedido `--prebuilt`.
+
+`xfetch layer install --all` instala todas las entradas enrutadas del catálogo.
+`--force` reinstala las que ya están instaladas y `--sequential` las ejecuta de
+una en una.
 
 ### Enrutamiento de catálogo
 
 Un nombre simple se resuelve en orden de rutas: el core lee el `index.json` de
 cada categoría e instala desde el repositorio que coincide. `dev` va siempre
-primero; luego `security`. Una ruta cuyo índice no se puede obtener se informa y
-se salta.
+primero, seguido de `security`, `git`, `net` y `wasm`. Una ruta cuyo índice no
+se puede obtener se informa y se salta.
 
 | Variable | Efecto |
 | --- | --- |
@@ -89,6 +122,7 @@ xfetch layer info <nombre>
 xfetch layer search <consulta>
 xfetch layer available
 xfetch layer update <nombre>
+xfetch layer update <nombre> --source
 xfetch layer update --all
 xfetch layer update --all --check
 xfetch layer rollback <nombre>
@@ -96,8 +130,13 @@ xfetch layer remove <nombre>
 ```
 
 La forma unificada es `xfetch addon layer <acción>`; `xfetch layers` y
-`xfetch capas` son alias de `xfetch layer`. Cada capa instalada es dueña de su
-ayuda: `xfetch <capa> --help` se reenvía a la capa.
+`xfetch capas` son alias de `xfetch layer`, y `xfetch install <nombre>` instala
+una capa por nombre como `xfetch layer install <nombre>`. Las actualizaciones de
+capas usan el método de instalación registrado, prefieren artefactos prebuilt
+cuando la capa los publica y son fail-closed ante errores de metadatos o
+SHA-256; `--source` fuerza una recompilación desde source. `--offline` bloquea
+catálogos y operaciones remotas. Cada capa instalada es dueña de su ayuda:
+`xfetch <capa> --help` se reenvía a la capa.
 
 ## Ejecutar una capa
 
@@ -215,18 +254,35 @@ manifiesto. Las capacidades son deny-by-default. Usa el world `layer` de
 core modules `wasm32-wasip1`. Ver [Invitados WebAssembly](wasm) y el
 [Layer SDK](https://github.com/xfetch-cli/api/blob/main/docs/layer-sdk.md).
 
+El runtime wasm ya no está enlazado en el core de xfetch. Se distribuye como la
+capa oficial opcional `wasm`: instálala con `xfetch install wasm` o
+`xfetch layer install wasm` antes de instalar o ejecutar plugins, efectos,
+extensiones, comandos o capas wasm. Sin la capa de runtime, el core rechaza los
+artefactos guest con un aviso accionable de instalación. Ver el
+[repositorio de la capa wasm](layers/repos/wasm.md) para sus comandos,
+protocolo de provider y librería.
+
 ## Capas oficiales
 
 | Capa | Comandos | Descripción |
 | --- | --- | --- |
 | `dev` | `xfetch dev ...` | Detección de proyecto, herramientas, revisión de docs, release, resumen y runners de test. |
 | `git` | `xfetch git ...` | Estado del repositorio, ramas, tags, historial, higiene y workspaces. |
+| `net` | `xfetch net ...` | Kit de monitorización de red local: summary, interfaces, routes, neighbors, ports, DNS, traffic, firewall, wireless, review, probe y report. |
+| `wasm` | `xfetch wasm ...` | Runtime de invitados WebAssembly y herramientas: inspect, run y wit, política de manifiesto/capacidades, artefactos prebuilt y protocolo de provider del runtime. |
 | `security` | `xfetch security ...` | Inventario offline, snapshots firmados con OpenSSH, comparación y metadatos de archivos. |
 
 El catálogo vive en `xfetch-layers/catalog`; cada repositorio de capa publica su
-propio `index.json`, manifiesto y documentación.
+propio `index.json`, manifiesto y documentación. Las cinco rutas están activas:
+`dev` (prioridad 0), `security` (10), `git` (20), `net` (30) y `wasm` (40). Los
+nombres simples se resuelven en ese orden y pueden reemplazarse por instalación
+con `--repo`. `net` publica actualmente un `xfetch-artifacts.json` vacío y
+compila desde source hasta que se active su workflow de native artifacts.
 
-> `dev` y `security` son las entradas actuales del enrutamiento. `git` se publica en `xfetch-layers/git`; hasta que su ruta se añada al catálogo, instálalo explícitamente con `xfetch layer install git --repo https://github.com/xfetch-layers/git.git`.
+Ver las páginas de repositorio para [enrutamiento de catálogo](layers/repos/catalog.md),
+[dev](layers/repos/dev.md), [git](layers/repos/git.md),
+[net](layers/repos/net.md), [wasm](layers/repos/wasm.md) y
+[security](layers/repos/security-overview.md).
 
 ## Seguridad
 
@@ -239,7 +295,7 @@ propio `index.json`, manifiesto y documentación.
 
 ## Documentos relacionados
 
-- [Documentación para autores de capas](https://github.com/xfetch-layers/docs)
+- [Documentación para autores de capas](layers/authoring/overview.md)
 - [Layer API y SDK](https://github.com/xfetch-cli/api/blob/main/docs/layer-sdk.md)
 - [Invitados WebAssembly](wasm)
 - [Modo daemon](daemon)

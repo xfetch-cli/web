@@ -251,7 +251,7 @@ The main config enables the roulette:
 
 ### WebAssembly Guest Presets
 
-The [configs repository](https://github.com/xfetch-cli/configs) ships `plugins/wasm-guests/` with two presets that combine the wasm plugins and effects:
+The [configs repository](https://github.com/xfetch-cli/configs) ships `plugins/wasm-guests/` with two presets that combine the wasm plugins and effects. Install the optional WebAssembly runtime layer first with `xfetch install wasm` (or `xfetch layer install wasm`); without it, wasm addons report an install hint.
 
 ```bash
 xfetch --config plugins/wasm-guests/presets/wasm_showcase.jsonc

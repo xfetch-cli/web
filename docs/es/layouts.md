@@ -320,3 +320,39 @@ Espeja el diseño clásico: la columna de información queda a la izquierda y el
     "logo_width": 24
 }
 ```
+
+## Agrupación de módulos
+
+Para los diseños `tree` y `section`, puedes definir grupos en la lista `modules`:
+
+```jsonc
+"modules": [
+    // Módulo simple
+    "uptime",
+
+    // Grupo
+    {
+        "type": "group",
+        "title": "Group Title",
+        "modules": [
+            "os",
+            "kernel"
+            // ¡También puedes anidar grupos!
+        ]
+    }
+]
+```
+
+## Módulos disponibles
+
+Ejecuta `xfetch --list-modules` para ver el registro autoritativo. Las claves extendidas son opt-in y pueden devolver `N/A` cuando la plataforma o el hardware no exponen los datos; los valores de múltiples entradas están acotados, el texto de visualización está saneado y los números de serie se omiten.
+
+- `os`, `kernel`, `hostname`/`host`, `user`, `datetime`, `uptime`, `shell`, `terminal`, `wm`
+- `packages` y `packages:<manager>`
+- `cpu`, `cpu:temp`, `cpu:power`, `cpu:vendor`, `cpu:microcode`, `cpu:topology`, `cpu:caches`
+- `gpu`, `memory`, `swap`
+- `disk`, `disk:health`, `disk:io`, `disk:inodes`, `disk:partitions`, `disk:devices`
+- `power_supplies`, `sensors`, `firmware`, `memory:hardware`, `pci`, `displays`, `battery`
+- `virtualization`, `cgroup`
+- `local_ip`, `local_ip:v6`, `public_ip`, `interfaces`, `interfaces:link`, `neighbors`, `dns`, `wifi`
+- `palette`, `header`, `sep`, `plugin:<name>` y entradas de grupo

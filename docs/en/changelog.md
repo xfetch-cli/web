@@ -2,6 +2,50 @@
 
 
 
+## v1.0.8 · Extended modules, prebuilt layers and faster probes · 2026-12-26
+
+- Extended core modules backed by sinf 0.1.3: `cpu:vendor`, `cpu:microcode`,
+  `cpu:topology`, `cpu:caches`, `virtualization`, `cgroup`, `disk:partitions`,
+  `disk:devices`, `interfaces:link`, `neighbors`, `power_supplies`, `sensors`,
+  `firmware`, `memory:hardware`, `pci` and `displays`. The probes are opt-in,
+  multi-entry values are bounded, display text is sanitized and serial numbers
+  are omitted; they work with rendering, `--get`, templates, `--json`
+  (optional keys), daemon policies and the TUI. `--share` hides `neighbors`
+  and `interfaces:link` by default.
+- Layer installs and updates now prefer prebuilt native artifacts:
+  `xfetch-artifacts.json` (root path supported), raw release binaries, SHA-256
+  verification, `--prebuilt` to require an artifact and `--source` to compile
+  from source. `layer update` and `install --all` follow the same policy.
+- TUI additions: list filters (`/`), command palette (`:`/`Ctrl-P`), full help
+  overlay (`?`), unsaved-change confirmation, layer hook/args/timeout editing,
+  `plugin:<name>` module rows, new config fields (`header_icons`,
+  `logo_kitty`, `logo_color(s)`, daemon/live options, animation `frames_path`),
+  cursor-aware editor with undo/redo and bracketed paste, real logo preview and
+  preview/logo caching improvements.
+- Benchmark guides for macOS, Windows and Linux with workloads vs fastfetch,
+  per-probe latency, all fetch tools, RSS and footprint tables; reproducible
+  `scripts/bench-windows.ps1` and `scripts/bench-linux.sh` flows.
+- Performance: concurrent extended Linux probes and package scans, selective
+  `sinf` snapshots, Linux GPU/network/hardware paths, optimized macOS probes
+  (IOKit, fast disk listing, in-process datetime) and a native Windows fetch
+  path (ancestor shell walk, `%APPDATA%`/`%LOCALAPPDATA%` roots, concurrent
+  snapshot/probes, direct Scoop counting).
+- Dependencies resolve from online releases: `sinf` 0.1.3 (with its `hardware`
+  feature) and the four `xfetch-*-api` 0.3.3 crates from crates.io. The local
+  `../api` path dependencies, the `.cargo/config.toml` `sinf` patch and the
+  CI/installer API checkouts were removed; MSRV is Rust 1.98.0.
+- The wasm runtime moved out of the core into the optional `wasm` layer
+  (`xfetch install wasm` / `xfetch layer install wasm`); the central catalog
+  routes `wasm` and prebuilt native artifacts are supported. Without the
+  layer, wasm addons report an install hint; native addons do not need it.
+- Security: `wasmtime` and `wasmtime-wasi` updated to 52.0.1
+  (RUSTSEC-2026-0691, RUSTSEC-2026-0692, RUSTSEC-2026-0693), `viuer` 0.15.0,
+  `windows-sys` 0.101.0 and dependency updates.
+- Fixes: direct native layer installs copy a layer manifest sidecar (wasm
+  addons execute on Linux), Linux layer asset names infer `<name>` for local
+  paths and URLs, `--share` hides `neighbors`, TUI dirty tracking/theme/filter/
+  terminal restoration, logo and probe caching, and warning-free Windows builds.
+
 ## v1.0.7 · Prebuilt addon installs and fail-closed updates · 2026-12-10
 
 - Remote addon installs and updates prefer published prebuilt artifacts:

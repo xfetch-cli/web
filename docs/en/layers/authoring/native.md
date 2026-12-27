@@ -27,7 +27,7 @@ description = "Verifiable offline inventory reports for xfetch"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-xfetch-layer-api = "0.3"
+xfetch-layer-api = "0.3.3"
 ```
 
 The binary name must be `xfetch-layer-<name>`. The package name can follow the
@@ -281,12 +281,78 @@ xfetch layer list --verbose
 ```
 
 The installer copies the binary into `~/.config/xfetch/layers/`, writes a
-receipt and removes a stale wasm artifact of the same name.
+receipt and removes a stale wasm artifact of the same name. When the source
+contains `xfetch-layer.json` or `layer.json`, it is copied next to the binary as
+the layer sidecar; without one, a stale sidecar from a previous install is
+removed. Direct native-file installs copy a sibling manifest (`<stem>.json`,
+`xfetch-layer.json` or `layer.json`) as the sidecar on Windows and Linux, so
+guest runtime providers declared by the layer are discovered.
+
+## Manifest and prebuilt artifacts
+
+`xfetch-layer.json` describes a native layer (`kind: "layer"`,
+`runtime: "native"`, entry `run`) and carries `sdk_version` (currently `0.3.3`)
+and `min_xfetch_version` (for current official layers `1.0.5`, or `1.0.7` for
+the wasm runtime layer). The manifest sidecar controls `limits.timeout_ms` for
+native commands and exposes `guest_runtime` metadata when the layer provides a
+runtime.
+
+A native layer repository may publish prebuilt binaries so catalog installs do
+not need Rust or a build on the user machine:
+
+```json
+{
+  "schema_version": 1,
+  "kind": "layer",
+  "artifacts": {
+    "x86_64-unknown-linux-gnu": {
+      "url": "https://github.com/xfetch-layers/demo/releases/download/v0.1.0/xfetch-layer-demo-x86_64-unknown-linux-gnu",
+      "sha256": "<64-hex-digest>"
+    }
+  }
+}
+```
+
+Place `xfetch-artifacts.json` at the repository root (or in the catalog entry
+`path`; root is the standard and supported layout). Each artifact entry gives a
+raw release binary URL and its SHA-256 digest for a target key. Target keys are
+matched most specific first: the full host triple (for example
+`x86_64-unknown-linux-gnu`), then `<os>-<arch>`, `<arch>-<os>`, and
+`universal-apple-darwin` on macOS. Raw binary release assets follow the
+`xfetch-layer-<name>-<target-triple>` naming convention; downloaded Linux
+assets with this name infer the layer name correctly.
+
+Installation and update policy (core v1.0.8 behavior):
+
+- Catalog installs and `xfetch layer update` prefer a published prebuilt artifact
+  for the host target. The downloaded bytes are verified against the published
+  SHA-256 before anything is written; the repository `xfetch-layer.json` is
+  fetched and written as the installed sidecar when present.
+- `--prebuilt` requires a catalog name and a published artifact for the host.
+  It refuses local paths, URLs and `--repo`, and fails instead of falling back
+  to a source build. Without `--prebuilt`, a missing artifact for the platform
+  or `--source` builds from source.
+- `--source` forces a source build even when an artifact exists, and conflicts
+  with `--prebuilt`. The same flags apply to `layer update` and
+  `install --all`.
+- `xfetch layer update <name>` follows the install receipt method by default;
+  `--prebuilt`/`--source` override it. `update --all` and `install --all` use
+  the same policy (and `install --all` downloads prebuilt artifacts by default).
+- Prebuilt installs are fail-closed: invalid or unsafe artifact metadata, an
+  unsupported `schema_version`, an insecure artifact URL and SHA-256 mismatches
+  are errors. `update` is fail-closed on metadata/digest errors: it keeps the
+  installed version and exits non-zero instead of silently rebuilding from an
+  unpinned source revision.
+- Direct URL/file installs do not use `xfetch-artifacts.json`; they are copied
+  directly and can use `--sha256` for an explicit digest pin.
 
 ## Native layer checklist
 
 - [ ] Binary name is `xfetch-layer-<name>`.
 - [ ] `Cargo.toml` package name and description are set.
+- [ ] `xfetch-layer-api` is pinned to `0.3.3` (or the current published SDK).
+- [ ] `xfetch-layer.json` has `kind: "layer"`, `runtime: "native"`, accurate
+      `sdk_version` and `min_xfetch_version`.
 - [ ] `main` returns a `LayerResponse` for every path.
 - [ ] `describe` returns meaningful commands/hooks or uses the auto helper.
 - [ ] Commands validate their own arguments.
@@ -296,4 +362,6 @@ receipt and removes a stale wasm artifact of the same name.
 - [ ] The layer does not contact the network unless the feature requires it.
 - [ ] The layer does not assume it owns the terminal.
 - [ ] Tests cover commands, describe and hook payloads.
+- [ ] If prebuilt binaries are published, `xfetch-artifacts.json` has verified
+      URLs and SHA-256 digests for every supported target.
 - [ ] The README documents install, usage and security notes.

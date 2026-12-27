@@ -2,6 +2,56 @@
 
 
 
+## v1.0.8 · Erweiterte Module, Prebuilt-Layer und schnellere Probes · 2026-12-26
+
+- Erweiterte Core-Module aus sinf 0.1.3: `cpu:vendor`, `cpu:microcode`,
+  `cpu:topology`, `cpu:caches`, `virtualization`, `cgroup`, `disk:partitions`,
+  `disk:devices`, `interfaces:link`, `neighbors`, `power_supplies`, `sensors`,
+  `firmware`, `memory:hardware`, `pci` und `displays`. Die Probes sind Opt-in,
+  Mehreintrags-Werte sind begrenzt, Anzeigetexte werden bereinigt und
+  Seriennummern weggelassen; sie funktionieren in Rendering, `--get`,
+  Templates, `--json` (optionale Schlüssel), Daemon-Policies und der TUI.
+  `--share` blendet `neighbors` und `interfaces:link` standardmäßig aus.
+- Layer-Installationen und -Updates bevorzugen jetzt vorgebaute native
+  Artefakte: `xfetch-artifacts.json` (Wurzelpfad unterstützt), rohe
+  Release-Binaries, SHA-256-Prüfung, `--prebuilt` erzwingt ein Artefakt und
+  `--source` baut aus dem Quellcode. `layer update` und `install --all` folgen
+  derselben Politik.
+- TUI-Ergänzungen: Listenfilter (`/`), Command-Palette (`:`/`Ctrl-P`),
+  vollständige Hilfe (`?`), Bestätigung ungespeicherter Änderungen, Bearbeitung
+  von Layer-Hooks/Args/Timeout, `plugin:<name>`-Modulzeilen, neue
+  Konfigurationsfelder (`header_icons`, `logo_kitty`, `logo_color(s)`,
+  Daemon-/Live-Optionen, Animation `frames_path`), cursor-bewusster Editor mit
+  Undo/Redo und Bracketed Paste, echte Logo-Vorschau und bessere
+  Preview-/Logo-Caches.
+- Benchmark-Leitfäden für macOS, Windows und Linux mit Workloads gegen
+  fastfetch, Probe-Latenz, allen Fetch-Tools, RSS- und Footprint-Tabellen;
+  reproduzierbare Abläufe `scripts/bench-windows.ps1` und
+  `scripts/bench-linux.sh`.
+- Performance: parallele erweiterte Linux-Probes und Paket-Scans, selektive
+  `sinf`-Snapshots, Linux-GPU-/Netzwerk-/Hardware-Pfade, optimierte macOS-Probes
+  (IOKit, schnelles Disk-Listing, Datetime in-process) und ein nativer
+  Windows-Fetch-Pfad (Shell-Ahnenkette, `%APPDATA%`/`%LOCALAPPDATA%`-Wurzeln,
+  paralleler Snapshot/Probes, direktes Scoop-Zählen).
+- Abhängigkeiten kommen aus Online-Releases: `sinf` 0.1.3 (mit
+  `hardware`-Feature) und die vier `xfetch-*-api`-Crates 0.3.3 von crates.io.
+  Die lokalen `../api`-Pfadabhängigkeiten, der `sinf`-Patch in
+  `.cargo/config.toml` und die API-Checkouts in CI/Installern wurden entfernt;
+  MSRV ist Rust 1.98.0.
+- Die Wasm-Runtime zog aus dem Core in den optionalen `wasm`-Layer um
+  (`xfetch install wasm` / `xfetch layer install wasm`); der zentrale Katalog
+  routet `wasm` und vorgebaute native Artefakte werden unterstützt. Ohne den
+  Layer melden Wasm-Addons einen Install-Hinweis; native Addons brauchen ihn
+  nicht.
+- Sicherheit: `wasmtime` und `wasmtime-wasi` auf 52.0.1 aktualisiert
+  (RUSTSEC-2026-0691, RUSTSEC-2026-0692, RUSTSEC-2026-0693), `viuer` 0.15.0,
+  `windows-sys` 0.101.0 und Abhängigkeitsupdates.
+- Fixes: direkte native Layer-Installationen kopieren den
+  Layer-Manifest-Sidecar (Wasm-Addons laufen auf Linux), Linux-Layer-Assetnamen
+  leiten `<name>` für lokale Pfade und URLs ab, `--share` blendet `neighbors`
+  aus, TUI-Dirty-Tracking/Theme/Filter/Terminal-Wiederherstellung, Logo- und
+  Probe-Caching sowie warnungsfreie Windows-Builds.
+
 ## v1.0.7 · Prebuilt-Addon-Installationen und fail-closed Updates · 2026-12-10
 
 - Remote-Installationen und Updates von Addons bevorzugen veröffentlichte

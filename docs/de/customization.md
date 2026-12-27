@@ -4,7 +4,7 @@ xfetch bietet umfangreiche visuelle Anpassungsmöglichkeiten durch Logos, Icons,
 
 ## Logos
 
-xfetch unterstützt drei Arten von Logos: ASCII-Kunst, Bilddateien und das eingebaute Standard-Logo.
+xfetch unterstützt drei Arten von Logos: das eingebaute Standard-ASCII-Logo, benutzerdefinierte ASCII-Dateien und Rasterbilder (PNG/JPEG). Logos werden lokal mit `logo_path` oder `ascii` konfiguriert oder aus dem Online-Katalog für ASCII-Logos bezogen.
 
 ### Standard-ASCII-Logo
 
@@ -47,16 +47,32 @@ ASCII-Logo-Dateien sind reine Textdateien. ANSI-Escape-Codes können zur Farbgeb
 \x1b[0m
 ```
 
-Beispiel-Logos sind in der xfetch-Installation unter `~/.config/xfetch/logos/` enthalten:
+Lokale Logo-Dateien können an beliebigen Pfaden liegen; referenziere sie mit `logo_path` oder `ascii` (`~` wird zum Home-Verzeichnis expandiert). `xfetch --gen-config` speichert heruntergeladene Katalog-Grafiken außerdem unter `<config_dir>/xfetch/logos/<id>.txt` (zum Beispiel `~/.config/xfetch/logos/arch.txt`) und referenziert sie mit `ascii`.
 
-| Datei | Beschreibung |
-|------|-------------|
-| `arch.txt` | Blaues ASCII-Arch-Linux-Logo (7 Zeilen) |
-| `x_logo.txt` | Cyan-zu-Grun-Verlauf "X"-Form (9 Zeilen) |
-| `minimal.txt` | Ein einfaches `[ xfetch ]`-Label (1 Zeile) |
+### Logo-Katalog
 
-### Bildlogos
+Der [Logo-Katalog](https://github.com/xfetch-cli/logos) bietet ASCII-Logos für Linux-Distributionen, macOS-Versionen und Windows-Versionen, indiziert in `logos.json` mit IDs, Aliasen, Familien, Farben und ANSI-Codes. `xfetch --gen-config` löst das erkannte OS automatisch auf (exakte `ID` → `ID_LIKE` → generisches Kategorie-Logo); überschreibe es mit `--logo <id>`:
 
+```bash
+xfetch --gen-config --logo arch
+xfetch --gen-config --logo windows-11
+```
+
+Durchsuche und prüfe den Katalog über die CLI:
+
+```bash
+xfetch logo list
+xfetch logo list linux
+xfetch logo list --json
+xfetch logo preview arch
+xfetch logo preview arch --json
+```
+
+Der Katalogzugriff nutzt HTTPS und wird von `--offline` blockiert; einmal heruntergeladene Grafiken werden lokal zwischengespeichert. Überschreibe die Katalog-Basis-URL für Forks oder Mirrors mit `XFETCH_LOGOS_URL`:
+
+```bash
+XFETCH_LOGOS_URL=https://raw.githubusercontent.com/<user>/logos/main xfetch --gen-config --logo arch
+```
 
 #### Optionen für ASCII-Logos
 
@@ -74,8 +90,9 @@ Beispiel-Logos sind in der xfetch-Installation unter `~/.config/xfetch/logos/` e
 }
 ```
 
+### Bildlogos
 
-xfetch kann PNG-, JPG- und SVG-Bilder als Logos mit der Bibliothek `viuer` rendern. Dies erfordert Terminalunterstützung für Bildanzeige (iTerm2, Kitty oder Sixel-kompatible Terminals):
+xfetch zeigt PNG- und JPEG-Logos über das native Kitty-Grafikprotokoll an und fällt in Terminals ohne Grafikunterstützung (einschließlich tmux, zellij und screen) auf Half-Block-Rendering (`▄`) zurück. SVG und Sixel werden nicht unterstützt.
 
 ```jsonc
 {
@@ -83,15 +100,7 @@ xfetch kann PNG-, JPG- und SVG-Bilder als Logos mit der Bibliothek `viuer` rende
 }
 ```
 
-Das Bild-Rendering verwendet das native Bildprotokoll des Terminals:
-
-- **iTerm2:** Inline-Bildprotokoll
-- **Kitty:** Kittys natives Bildprotokoll (hohe Auflosung)
-- **Sixel:** Sixel-Grafiken (kompatible Terminals wie xterm, mlterm)
-
-Wenn das Terminal keine Bildanzeige unterstützt, fallt xfetch auf ASCII zuruck.
-
-#### Bildgrosse und Positionierung
+#### Bildgröße und Positionierung
 
 Steuern Sie Bildabmessungen und Abstande mit diesen Feldern:
 
@@ -116,14 +125,14 @@ Die automatische Breitenberechnung skaliert mit Ihrem Terminal: breitere Termina
 
 | Feld | Standard | Beschreibung |
 |-------|---------|-------------|
-| `logo_color` | none | Farbe fur ASCII-Logos (Name, Hex oder RGB) |
-| `logo_colors` | Auto | Farben pro Zeile fur ASCII-Logos (Array; `Zeile i` verwendet `logo_colors[i % len]`) |
+| `logo_color` | none | Farbe für ASCII-Logos (Name, Hex oder RGB) |
+| `logo_colors` | Auto | Farben pro Zeile für ASCII-Logos (Array; `Zeile i` verwendet `logo_colors[i % len]`, hat Vorrang vor `logo_color`) |
 | `logo_padding` | 0 | Abstand um das Logo |
 | `logo_type` | Auto | Logo-Typ: `auto`, `ascii` oder `image` |
 
 #### Kitty Terminal Bild-Rendering
 
-In Kitty-Terminals unterstutzt xfetch zwei Rendering-Modi, gesteuert durch `logo_kitty`:
+In Kitty-Terminals unterstützt xfetch zwei Rendering-Modi, gesteuert durch `logo_kitty`; außerhalb von Kitty verwenden Rasterlogos den Half-Block-Renderer:
 
 ```jsonc
 {
@@ -179,7 +188,7 @@ ASCII-Logos können mit dem Plugin `animate-logo` animiert werden. Animationssti
 
 ### Frame-basierte Animation
 
-Der Stil `frame` durchlauft vordefinierte ASCII-Frame-Sets. Frame-Sets werden aus einer in `frames_path` angegebenen Datei geladen:
+Der Stil `frame` durchläuft vordefinierte ASCII-Frame-Sets. Frame-Sets werden aus `frames_path` geladen; das kann eine einzelne Datei mit Frames sein, die durch eine Zeile mit `===` getrennt sind, oder ein Array von Dateien (eine pro Frame):
 
 ```jsonc
 {
@@ -194,7 +203,7 @@ Der Stil `frame` durchlauft vordefinierte ASCII-Frame-Sets. Frame-Sets werden au
 }
 ```
 
-Das Frame-Datei-Format verwendet `===` als Trennzeichen zwischen Frame-Sets:
+Das Einzeldatei-Format verwendet `===` in einer eigenen Zeile als Trennzeichen zwischen Frame-Sets:
 
 ```
 frame 1 line 1
@@ -210,6 +219,10 @@ frame 2 line 2
 frame 3 line 1
 frame 3 line 2
 ```
+
+## Pac-Man-Layout-Akzente
+
+Das `pacman`-Layout unterstützt `header_icons` für den oberen Rand und `footer_text` für den unteren Rand; beides kann in der Konfiguration oder in einem Theme gesetzt werden. Siehe [Konfiguration](configuration.md) für die vollständige Feldliste.
 
 ## Icons
 
@@ -292,6 +305,8 @@ Modulfarben werden im Objekt `colors` konfiguriert:
 | `Cyan` | 36 | Standard Cyan |
 | `White` | 37 | Standard Wei |
 | `Grey` / `Gray` | 90 | Helles Schwarz |
+
+Dunkle Varianten (`DarkGrey`, `DarkRed`, `DarkGreen`, `DarkYellow`, `DarkBlue`, `DarkMagenta`, `DarkCyan`) werden ebenfalls akzeptiert. Farbwerte können auch 256-Farben-Indizes (zum Beispiel `"196"`) oder Hex-RGB (zum Beispiel `"#FF8800"`) sein.
 
 ### Farbmodi
 

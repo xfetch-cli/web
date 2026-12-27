@@ -6,6 +6,8 @@ xfetch ist ein plattformunabhangiges Systeminformations-Tool geschrieben in Rust
 
 > Vollständige Plattformabdeckung, Signaturprüfung und Paketmanager-Befehle stehen in [Installation](installation.md).
 
+Quell-Builds benötigen **Rust/Cargo 1.98+** (Edition 2024); der Installer kann es über rustup im Benutzerbereich einrichten. Abhängigkeiten kommen von crates.io: `sinf` 0.1.3 und die vier `xfetch-*-api`-Crates 0.3.3, sodass kein Geschwister-Checkout der API nötig ist.
+
 ### Linux und macOS
 
 ```bash
@@ -65,6 +67,8 @@ cargo build --release
 cp target/release/xfetch ~/.local/bin/
 ```
 
+Benötigt Rust 1.98+. `sinf` 0.1.3 und die `xfetch-*-api`-Crates 0.3.3 werden von crates.io geladen; ein Geschwister-Checkout von `api` ist nicht nötig.
+
 ### Arch Linux (AUR)
 
 xfetch ist im AUR als `xfetch-core-bin` (vorgebautes Binary) und `xfetch-git` (Build aus dem Quellcode) verpackt. Mit einem AUR-Helfer wie `yay`:
@@ -80,6 +84,15 @@ Ohne AUR-Helfer:
 git clone https://aur.archlinux.org/xfetch-core-bin.git
 cd xfetch-core-bin
 makepkg -si
+```
+
+### X Linux (xpm-aur)
+
+Unter X Linux (`ID=x`, `ID_LIKE=arch`) nutze `xpm-aur`; der Installer verwendet `xpm` für fehlende Build-Abhängigkeiten und das Rust-Paket, ohne auf pacman zurückzufallen:
+
+```bash
+xpm-aur -S xfetch-core-bin   # vorgebautes Binary
+xpm-aur -S xfetch-git        # Build aus dem Quellcode
 ```
 
 ### Paketmanager
@@ -159,17 +172,34 @@ Die vollständige Referenz steht in [CLI-Referenz](cli.md). Dieser Abschnitt lis
 
 ```
 xfetch layer install <name>       Layer installieren (Katalogname, Pfad oder URL)
+xfetch layer install --prebuilt   Vorgebautes natives Artefakt verlangen
+xfetch layer install --source     Aus dem Quellcode bauen, auch mit Artefakt
+xfetch install <name>             Alias für xfetch layer install (z. B. wasm)
 xfetch layer list                 Installierte Layer auflisten
 xfetch layer search <query>       Gerouteten Layer-Katalog durchsuchen
 xfetch layer info <name>          Metadaten und Hooks anzeigen
+xfetch layer update --all         Installierte Layer aktualisieren (Prebuilt-Politik)
 xfetch layer remove <name>        Installierten Layer entfernen
 xfetch <name> [args...]           Installierten Layer direkt ausführen
 ```
 
 Ein einfacher Name wird über `xfetch-layers/catalog` aufgelöst (`dev` zuerst).
-Siehe [Layer](layers.md) für Fetch-Hooks und das Protokoll.
+Layer-Installationen und -Updates bevorzugen verifizierte vorgebaute native
+Artefakte aus `xfetch-artifacts.json` (Wurzelpfad unterstützt), rohe
+Release-Binaries und SHA-256; `--prebuilt` verlangt ein Artefakt und `--source`
+baut aus dem Quellcode. Siehe [Layer](layers.md) für Fetch-Hooks und das
+Protokoll.
 
-### Plugin-Unterbefehle
+Die WebAssembly-Runtime ist ein optionaler Layer, der bei Bedarf installiert
+wird:
+
+```bash
+xfetch install wasm              # oder: xfetch layer install wasm
+```
+
+Ohne den Layer melden Wasm-Addons einen Install-Hinweis; native Addons brauchen
+ihn nicht.
+
 ### Plugin-Unterbefehle
 
 ```
@@ -306,11 +336,13 @@ xfetch update --yes     # Bestätigung überspringen
 
 Der Befehl erkennt zuerst, wie das Binary installiert wurde:
 
-- Prebuilt-Installationen (`install-prebuilt.sh`, meist `~/.local/bin`): Das Release-Asset wird geladen, gegen `SHA256SUMS` geprueft, entpackt und atomar ueber die aktuelle Datei verschoben. Ein einzelnes `xfetch.bak` behaelt das vorherige Binary.
-- `cargo install`-Binaries: Aktualisierung ueber `cargo install xfetch-cli --force --locked`.
-- Paketmanager und lokale Builds: werden nie ersetzt; der Befehl zeigt den passenden Befehl an.
+- Prebuilt-Installationen (`install-prebuilt.sh` unter Unix, `install-prebuilt.ps1` unter Windows): Das Release-Asset wird geladen, gegen `SHA256SUMS` (und cosign, wenn verfügbar; `XFETCH_REQUIRE_SIGNATURE=1` bricht bei fehlendem cosign oder Bundle ab) geprüft, entpackt und über die aktuelle Datei verschoben. Unix nutzt atomaren Rename; Windows nutzt einen Self-Replace-Helfer. Ein einzelnes `xfetch.bak` (`xfetch.exe.bak` unter Windows) behält das vorherige Binary.
+- `cargo install`-Binaries: Aktualisierung über `cargo install xfetch-cli --force --locked`.
+- Quell-Builds (`install.ps1` oder `cargo install --path`): werden aus dem Quell-Checkout neu gebaut, wenn er noch existiert; sonst wird der Rebuild-Befehl angezeigt. Sie werden nie durch das crates.io-Release ersetzt.
+- `winget`-Installationen (Windows): werden an `winget upgrade --id Xfetch-cli.Xfetch --exact` delegiert.
+- Paketmanager-Installationen und manuelle Kopien: werden nie ersetzt; der Befehl zeigt den passenden Befehl oder die Release-URL an.
 
-`xfetch update --prebuilt --bin-dir <dir>` erzwingt das In-Place-Update von `<dir>/xfetch` (nur Unix). Unter Windows gibt es den Prebuilt-Pfad noch nicht; nutze `cargo install xfetch-cli --force`.
+`xfetch update --prebuilt --bin-dir <dir>` erzwingt das In-Place-Update von `<dir>/xfetch` (oder `xfetch.exe` unter Windows). Es lehnt cargo- oder winget-eigene Binaries ab und ist der Ausweg für ein manuell geladenes Binary.
 
 ## Deinstallation
 

@@ -13,7 +13,7 @@ export default function Hero() {
         </h1>
 
         <p className="xf-hero-lead">
-          One binary, 18 modules and 16 layouts — your system, drawn in the terminal.
+          One binary, 49 module keys and 16 layouts — your system, drawn in the terminal.
         </p>
 
         <div className="xf-hero-actions">

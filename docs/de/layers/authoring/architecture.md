@@ -16,7 +16,7 @@ main.rs
         -> layers::run_layer_command(name, args)
            -> LayerRequest bauen
            -> native: Prozess mit argv + JSON-stdin starten
-           -> wasm: wasm::run_request(..., GuestKind::Layer)
+           -> wasm: an installierten Runtime-Layer delegieren (xfetch-runtime/1)
            -> LayerResponse parsen
         -> stdout / stderr ausgeben
         -> exit_code weitergeben
@@ -75,7 +75,10 @@ Anfragen tragen `version: 1` und `kind: "layer"`. Antworten wiederholen
 `version` oder `kind` nicht; sie sind reine `LayerResponse`-Objekte.
 
 Das WIT-Paket bleibt bei `xfetch:runtime@0.1.0` und enthält eine
-`layer`-World.
+`layer`-World. Wire-Protokoll und Operationen werden durch die
+Installationsrichtlinie nicht verändert: vorgebaute native Artefakte,
+`--prebuilt`/`--source`, SHA-256-Prüfung und die `xfetch-runtime/1`-Provider-
+Delegation sind Core-/Layer-Details, keine neuen Layer-Operationen.
 
 ## LayerRequest
 
@@ -458,6 +461,24 @@ Für `wasm32-wasip1` gebaut, liest der Gast die JSON-Anfrage aus WASI-stdin und
 schreibt die JSON-Antwort nach stdout. Er kann `xfetch.host_call` über
 `xfetch-guest-api` für HTTP-, Exec-, Log- und Versionsoperationen importieren.
 Fähigkeiten sind standardmäßig aus `xfetch-layer.json` verweigert.
+
+## Runtime-Provider und Installationsrichtlinie
+
+Die Wasm-Ausführung ist nicht in den Core eingelinkt. Ein installierter
+Runtime-Layer (der offizielle `wasm`-Layer, registriert über `guest_runtime` in
+seiner `xfetch-layer.json`) behandelt Erkennung, Beschreibung, Ausführung und
+Installation von Gästen über das private JSON-Protokoll `xfetch-runtime/1`. Ohne
+Runtime-Layer lehnt der Core Gast-Artefakte mit einem Installationshinweis ab.
+
+Vorgebaute native Artefakte sind Installations-/Update-Richtlinie, nicht Teil des
+Layer-Protokolls. Kataloginstallationen und Updates lesen
+`xfetch-artifacts.json` im Repository-Root (oder Katalog-`path`) am `ref` des
+Eintrags, wählen das Host-Target, laden das rohe Release-Binary herunter,
+verifizieren dessen SHA-256 vor dem Schreiben und kopieren die
+Repository-`xfetch-layer.json` als Sidecar, wenn vorhanden. `--prebuilt` verlangt
+ein veröffentlichtes Artefakt und ist fail-closed; `--source` überspringt die
+Prebuilt-Auflösung; sowohl `layer update` als auch `install --all` folgen
+derselben Richtlinie.
 
 ## SDK-Oberfläche
 
