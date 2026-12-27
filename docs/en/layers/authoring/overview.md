@@ -127,9 +127,11 @@ deny-by-default capability enforcement matter more than direct system access.
 Author writes a layer
   -> builds native binary or wasm artifact + xfetch-layer.json
   -> publishes a catalog entry (kind: "layer")
-  -> user runs xfetch layer install <name>
+  -> optionally publishes prebuilt native artifacts (xfetch-artifacts.json)
+  -> user runs xfetch layer install <name> (or xfetch install <name>)
      -> core resolves catalog/repo/source
-     -> builds or downloads artifact
+     -> prefers a verified prebuilt artifact for the host target
+     -> or builds from source with --source / when no artifact exists
      -> writes artifact + sidecar + install receipt atomically
   -> user runs xfetch <name> [args...]
   -> optional: user adds the layer to the "layers" config list
@@ -140,14 +142,18 @@ Management commands:
 
 ```bash
 xfetch layer install <name|path|url>
+xfetch install <name>
 xfetch layer install <path> --repo <repo>
 xfetch layer install <wasm-url> --sha256 <64-hex>
+xfetch layer install <name> --prebuilt
+xfetch layer install <name> --source
 xfetch layer list
 xfetch layer list --verbose
 xfetch layer info <name>
 xfetch layer search <query>
 xfetch layer available
 xfetch layer update <name>
+xfetch layer update --all
 xfetch layer update --all --check
 xfetch layer rollback <name>
 xfetch layer remove <name>
@@ -159,6 +165,7 @@ Aliases:
 xfetch layers ...     # same as xfetch layer ...
 xfetch capas ...      # same as xfetch layer ...
 xfetch addon layer ...  # unified addon family form
+xfetch install <name> # same as xfetch layer install <name>
 ```
 
 ## When to build a layer
@@ -169,8 +176,8 @@ Build a layer when the feature:
 - can live outside the core binary and release cycle;
 - benefits from independent versioning and installation;
 - may need to modify the fetch output in a way that is opt-in;
-- should be grouped in a layer repository, such as `dev`, `git` or
-  `security`.
+- should be grouped in a layer repository, such as `dev`, `git`, `security`,
+  `net` or `wasm`.
 
 Do not build a layer when the feature:
 
@@ -192,15 +199,20 @@ Do not build a layer when the feature:
 
 ## Current implementation status
 
-Implemented in the local `dev` branches:
+Implemented:
 
 - protocol version 1 and `kind: "layer"`;
-- `xfetch-layer-api` crate and `layer` WIT world;
-- direct `xfetch <name>` dispatch;
-- native and wasm execution;
+- `xfetch-layer-api` 0.3.3 crate and the `layer` world in
+  `xfetch:runtime@0.1.0`;
+- direct `xfetch <name>` dispatch and the `xfetch install <name>` alias;
+- native and wasm execution; the wasm runtime ships as the optional official
+  `wasm` layer (`xfetch install wasm`) and the core no longer links wasmtime;
 - `describe`;
 - `pre_fetch` and `post_render`;
 - install, list, info, search, update, rollback, remove;
+- prebuilt native artifacts via `xfetch-artifacts.json`, SHA-256 verification,
+  `--prebuilt`/`--source` install and update policy, fail-closed errors;
+- official routing entries for `dev`, `security`, `git`, `net` and `wasm`;
 - receipts, backup, doctor, paths, schema kinds, TUI listing and describe;
 - tests and help snapshots.
 

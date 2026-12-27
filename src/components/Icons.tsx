@@ -40,6 +40,22 @@ export function IconLogos(props: Props) {
   return <svg {...s(props)}><rect x="2" y="2" width="12" height="12" rx="2" /><circle cx="6" cy="6" r="1.5" fill="currentColor" stroke="none" /><path d="M2 12l3-3 2 2 3-4 4 5" strokeWidth="1" /></svg>;
 }
 
+export function IconLayers(props: Props) {
+  return <svg {...s(props)}><path d="M8 2l6 3-6 3-6-3z" /><path d="M2 8l6 3 6-3" /><path d="M2 11l6 3 6-3" /></svg>;
+}
+
+export function IconWasm(props: Props) {
+  return <svg {...s(props)}><rect x="4" y="4" width="8" height="8" rx="1" /><path d="M6 2v2M10 2v2M6 12v2M10 12v2M2 6h2M2 10h2M12 6h2M12 10h2" /></svg>;
+}
+
+export function IconShareTui(props: Props) {
+  return <svg {...s(props)}><circle cx="4" cy="8" r="1.8" /><circle cx="12" cy="4" r="1.8" /><circle cx="12" cy="12" r="1.8" /><path d="M5.6 7.1l4.8-2.2M5.6 8.9l4.8 2.2" /></svg>;
+}
+
+export function IconSeparator(props: Props) {
+  return <svg {...s(props)}><line x1="2" y1="6" x2="14" y2="6" /><line x1="2" y1="10" x2="14" y2="10" /></svg>;
+}
+
 export function IconOs(props: Props) {
   return <svg {...s(props)}><rect x="3" y="2" width="10" height="12" rx="1" /><line x1="3" y1="6" x2="13" y2="6" /><circle cx="8" cy="10" r="1" /></svg>;
 }
@@ -133,14 +149,24 @@ const featureIconMap: Record<string, React.FC<Props>> = {
   sysinfo: IconSysinfo, crossplatform: IconGlobe, "layouts-icon": IconLayouts,
   jsonc: IconJsonc, "palette-icon": IconPalette, "plugins-icon": IconPlugins,
   logoanim: IconLogoAnim, nerdfont: IconNerdfont, "logos-icon": IconLogos,
+  "layers-icon": IconLayers, "wasm-icon": IconWasm, "sharetui-icon": IconShareTui,
 };
 
 const moduleIconMap: Record<string, React.FC<Props>> = {
-  os: IconOs, kernel: IconKernel, hostname: IconHostname, uptime: IconUptime,
-  packages: IconPackages, shell: IconShell, "terminal-icon": IconTerminal,
-  wm: IconWm, cpu: IconCpu, gpu: IconGpu, memory: IconMemory, swap: IconSwap,
-  disk: IconDisk, battery: IconBattery, user: IconUser, datetime: IconDatetime,
-  local_ip: IconLocalIp, "palette-mod": IconPaletteMod,
+  os: IconOs, kernel: IconKernel, hostname: IconHostname, host: IconHostname, uptime: IconUptime,
+  packages: IconPackages, "packages:<manager>": IconPackages, shell: IconShell,
+  "terminal-icon": IconTerminal, wm: IconWm, cpu: IconCpu, gpu: IconGpu,
+  "cpu:temp": IconCpu, "cpu:power": IconCpu, "cpu:vendor": IconCpu, "cpu:microcode": IconCpu,
+  "cpu:topology": IconCpu, "cpu:caches": IconCpu, virtualization: IconKernel, cgroup: IconMemory,
+  memory: IconMemory, "memory:hardware": IconMemory, swap: IconSwap, disk: IconDisk,
+  "disk:health": IconDisk, "disk:io": IconDisk, "disk:inodes": IconDisk,
+  "disk:partitions": IconDisk, "disk:devices": IconDisk, power_supplies: IconBattery,
+  sensors: IconCpu, firmware: IconKernel, pci: IconGpu, displays: IconWm, battery: IconBattery,
+  user: IconUser, header: IconUser, datetime: IconDatetime, local_ip: IconLocalIp,
+  "local_ip:v6": IconLocalIp, public_ip: IconGlobe, interfaces: IconLocalIp,
+  "interfaces:link": IconLocalIp, neighbors: IconLocalIp, dns: IconGlobe, wifi: IconLocalIp,
+  palette: IconPaletteMod, "palette-mod": IconPaletteMod, sep: IconSeparator,
+  "plugin:<name>": IconPlugins,
 };
 
 export function renderFeatureIcon(name: string, size = 20, className?: string): React.ReactElement | null {
@@ -166,17 +192,16 @@ export function getIconForFeature(title: string): string {
     "Logo animation": "logoanim",
     "NERD Font icons": "nerdfont",
     "ASCII & image logos": "logos-icon",
+    Layers: "layers-icon",
+    "WebAssembly guests": "wasm-icon",
+    "Share mode & TUI": "sharetui-icon",
   };
   return m[title] ?? "sysinfo";
 }
 
 export function getIconForModule(module: string): string {
-  const m: Record<string, string> = {
-    os: "os", kernel: "kernel", hostname: "hostname", uptime: "uptime",
-    packages: "packages", shell: "shell", terminal: "terminal-icon", wm: "wm",
-    cpu: "cpu", gpu: "gpu", memory: "memory", swap: "swap",
-    disk: "disk", battery: "battery", user: "user", datetime: "datetime",
-    local_ip: "local_ip", palette: "palette-mod",
-  };
-  return m[module] ?? "os";
+  if (module in moduleIconMap) return module;
+  if (module.startsWith("packages:")) return "packages:<manager>";
+  if (module.startsWith("plugin:")) return "plugin:<name>";
+  return "os";
 }

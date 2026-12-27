@@ -28,6 +28,8 @@ Layer repositories:
 - [Catalog](layers/repos/catalog.md)
 - [dev](layers/repos/dev.md)
 - [git](layers/repos/git.md)
+- [net](layers/repos/net.md)
+- [wasm](layers/repos/wasm.md)
 - [security overview](layers/repos/security-overview.md)
 - [security usage](layers/repos/security-usage.md)
 - [security inventory and trust](layers/repos/security-inventory.md)
@@ -41,10 +43,16 @@ Layer repositories:
 
 ```bash
 xfetch layer install <name>
+xfetch install <name>
 xfetch layer install ./layers/my-layer
 xfetch layer install https://example.com/releases/layer.wasm --sha256 <64-hex-digest>
 xfetch layer install my-layer --repo https://github.com/user/layers.git
+xfetch layer install dev --prebuilt
+xfetch layer install dev --source
 ```
+
+`xfetch install <name>` is an alias of `xfetch layer install <name>` for
+installing an optional runtime layer such as `wasm`.
 
 The installer accepts:
 
@@ -60,16 +68,38 @@ so one repository can be one installable bundle with several features. Installed
 layers live in `~/.config/xfetch/layers/` as `xfetch-layer-<name>` (or
 `.wasm` plus a sidecar manifest).
 
-Remote installs prefer published prebuilt artifacts and verify their SHA-256.
-Use `--source` to build from source, `--prebuilt` to require an artifact and
-`--all` to install every routed layer entry.
+### Prebuilt artifacts
+
+Catalog installs and `xfetch layer update` prefer a published prebuilt artifact
+over compiling from source. Native layers advertise one URL and SHA-256 per
+target in `xfetch-artifacts.json` at the repository root (or the catalog
+entry's `path`); raw release binaries are published as GitHub Release assets.
+Wasm layers advertise `artifact_url` and `sha256` in `xfetch-layer.json`. Both
+files are read from the repository at the catalog entry `ref` when present, and
+the artifact bytes are verified against SHA-256 before installation.
+
+- `--prebuilt` requires a published artifact for the host target. It only
+  applies to catalog names and fails instead of falling back to a source build.
+- `--source` builds from source even when a prebuilt artifact is available.
+- `--prebuilt` and `--source` are mutually exclusive.
+- `xfetch layer update <name>` follows the method recorded in the install
+  receipt; `--prebuilt` and `--source` override it. `install --all` and
+  `update --all` use the same policy.
+- Prebuilt installs are fail-closed: missing or invalid artifact metadata and
+  SHA-256 mismatches are reported as errors instead of silently rebuilding from
+  source. If no artifact is published for the platform, a normal install or
+  update falls back to a source build unless `--prebuilt` was requested.
+
+`xfetch layer install --all` installs every routed layer entry. `--force`
+reinstalls entries that are already installed and `--sequential` runs them one
+at a time.
 
 ### Catalog routing
 
 A bare name is resolved in route order: the core reads each category
 `index.json` and installs from the matching category repository. `dev` is
-always first; `security` follows. A route whose index cannot be fetched is
-reported and skipped.
+always first, followed by `security`, `git`, `net` and `wasm`. A route whose
+index cannot be fetched is reported and skipped.
 
 | Variable | Effect |
 | --- | --- |
@@ -89,6 +119,7 @@ xfetch layer info <name>
 xfetch layer search <query>
 xfetch layer available
 xfetch layer update <name>
+xfetch layer update <name> --source
 xfetch layer update --all
 xfetch layer update --all --check
 xfetch layer rollback <name>
@@ -96,8 +127,13 @@ xfetch layer remove <name>
 ```
 
 The unified form is `xfetch addon layer <action>`; `xfetch layers` and
-`xfetch capas` are aliases of `xfetch layer`. Each installed layer owns its own
-help: `xfetch <layer> --help` is forwarded to the layer.
+`xfetch capas` are aliases of `xfetch layer`, and `xfetch install <name>`
+installs a layer by name like `xfetch layer install <name>`. Layer updates use
+the recorded install method, prefer prebuilt artifacts when the layer publishes
+them, and are fail-closed on metadata or SHA-256 errors; `--source` forces a
+source rebuild. `--offline` blocks catalog and remote operations. Each
+installed layer owns its own help: `xfetch <layer> --help` is forwarded to the
+layer.
 
 ## Running a layer
 
@@ -214,18 +250,35 @@ Capabilities are deny-by-default. Use the `layer` world in
 for `wasm32-wasip1` core modules. See [WebAssembly guests](wasm) and the
 [Layer SDK](https://github.com/xfetch-cli/api/blob/main/docs/layer-sdk.md).
 
+The wasm runtime is no longer linked into the xfetch core. It ships as the
+optional official `wasm` layer: install it with `xfetch install wasm` or
+`xfetch layer install wasm` before installing or running wasm plugins, effects,
+extensions, commands or layers. Without the runtime layer the core rejects
+guest artifacts with an actionable install hint. See the
+[wasm layer repository](layers/repos/wasm.md) for its commands, provider
+protocol and library.
+
 ## Official layers
 
 | Layer | Commands | Description |
 | --- | --- | --- |
 | `dev` | `xfetch dev ...` | Project detection, tools, docs review, release checks, summary and test runners. |
 | `git` | `xfetch git ...` | Repository status, branches, tags, history, hygiene and workspaces. |
+| `net` | `xfetch net ...` | Local network monitoring toolkit: summary, interfaces, routes, neighbors, ports, DNS, traffic, firewall, wireless, review, probe and report. |
+| `wasm` | `xfetch wasm ...` | WebAssembly guest runtime and tooling: inspect, run and wit, manifest/capability policy, prebuilt artifacts and the runtime provider protocol. |
 | `security` | `xfetch security ...` | Offline inventory, OpenSSH-signed snapshots, comparison and file metadata. |
 
 The catalog lives in `xfetch-layers/catalog`; each layer repository publishes
-its own `index.json`, manifest and documentation.
+its own `index.json`, manifest and documentation. All five routes are active:
+`dev` (priority 0), `security` (10), `git` (20), `net` (30) and `wasm` (40).
+Bare names resolve in that order and can be overridden per install with
+`--repo`. `net` currently publishes an empty `xfetch-artifacts.json` and builds
+from source until its native-artifacts workflow is enabled.
 
-> `dev` and `security` are the current routing entries. `git` is published in `xfetch-layers/git`; until its route is added to the catalog, install it explicitly with `xfetch layer install git --repo https://github.com/xfetch-layers/git.git`.
+See the repository pages for [catalog routing](layers/repos/catalog.md),
+[dev](layers/repos/dev.md), [git](layers/repos/git.md),
+[net](layers/repos/net.md), [wasm](layers/repos/wasm.md) and
+[security](layers/repos/security-overview.md).
 
 ## Security
 
@@ -238,7 +291,7 @@ its own `index.json`, manifest and documentation.
 
 ## Related documents
 
-- [Layer author documentation](https://github.com/xfetch-layers/docs)
+- [Layer author documentation](layers/authoring/overview.md)
 - [Layer API and SDK](https://github.com/xfetch-cli/api/blob/main/docs/layer-sdk.md)
 - [WebAssembly guests](wasm)
 - [Daemon mode](daemon)

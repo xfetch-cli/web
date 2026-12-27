@@ -11,12 +11,13 @@ export default function PluginSection() {
           id="plugins-title"
           eyebrow="Extend"
           title="Plugin system"
-          lead="xfetch communicates with external plugins via JSON over stdin/stdout. Install, list, and remove plugins with simple CLI commands."
+          lead="20 official plugins speak JSON over stdin/stdout — native executables or sandboxed WebAssembly guests. Install, list, and remove them with simple CLI commands; wasm plugins need the runtime layer: xfetch install wasm."
         />
 
         <div className="xf-plugin-grid">
           <div className="xf-plugin-main" data-reveal>
             <CommandBlock code={PLUGIN_COMMANDS} label="plugin commands" />
+            <p className="xf-mini-label">Official plugins · {PLUGINS.length}</p>
             <div className="xf-plugin-cards">
               {PLUGINS.map((plugin) => (
                 <article key={plugin.name} className="xf-plugin-card">
@@ -44,7 +45,8 @@ export default function PluginSection() {
           Plugin discovery: explicit path <span aria-hidden="true">→</span>{" "}
           <code>xfetch-plugin-&lt;name&gt;</code> in PATH <span aria-hidden="true">→</span>{" "}
           <code>~/.config/xfetch/plugins/</code> <span aria-hidden="true">→</span>{" "}
-          <code>./plugins/&lt;name&gt;/target/release</code>
+          <code>./plugins/&lt;name&gt;/target/release</code>. WebAssembly plugins need the
+          runtime layer: <code>xfetch install wasm</code>.
         </p>
       </div>
     </section>

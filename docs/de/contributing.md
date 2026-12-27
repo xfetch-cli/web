@@ -2,12 +2,13 @@
 
 ## Aus dem Quellcode bauen
 
-xfetch ist in Rust (Edition 2024) geschrieben. Um aus dem Quellcode zu bauen, benotigen Sie Rust (installieren Sie es uber `rustup` auf rust-lang.org).
+xfetch ist in Rust (Edition 2024) geschrieben mit einer minimalen Rust-Version von 1.98.0. Abhängigkeiten werden von crates.io aufgelöst: `sinf` 0.1.3 und die vier `xfetch-*-api`-Crates 0.3.3. Ein Geschwister-Checkout von `api` oder ein lokaler `sinf`-Patch sind nicht nötig.
 
 ### Voraussetzungen
 
-- Rust-Toolchain (Edition 2024)
+- Rust-Toolchain 1.98+ (Edition 2024; über `rustup` auf rust-lang.org installieren)
 - Cargo (im Rust-Umfang enthalten)
+- C-Compiler/Linker
 
 ### Klonen und Bauen
 
@@ -29,110 +30,99 @@ Dies installiert das Binary nach `~/.cargo/bin/xfetch`.
 
 ## Projektstruktur
 
-Das xfetch-Okosystem ist als Multi-Repository-Architektur unter der GitHub-Organisation `xfetch-cli` organisiert:
+Das xfetch-Ökosystem ist als Multi-Repository-Architektur unter den GitHub-Organisationen `xfetch-cli` und `xfetch-layers` organisiert:
 
 ```
-xfetch/
-  api/              # Plugin API SDK (Rust Crate)
-  assets/           # Logo- und Banner-Assets
-  configs/          # Offentliche Preset-Konfigurationen
-  plugins/          # Offizielle Plugin-Implementierungen (Workspace)
-  web/              # Landingpage (Next.js)
-  xfetch/           # Haupt-CLI-Anwendung (Rust)
+xfetch-cli/
+  xfetch/       # Haupt-CLI-Anwendung (Rust)
+  api/          # Gemeinsame API-/SDK-Crates (auf crates.io veröffentlicht)
+  configs/      # Öffentliche Preset-Konfigurationen
+  plugins/      # Offizielle Plugin-Implementierungen
+  effects/      # Offizielle Intro-Effekte
+  extensions/   # Offizielle Config-Provider-Erweiterungen
+  commands/     # Offizielle Command-Addons
+  themes/       # Theme-Registry
+  logos/        # ASCII-Logo-Katalog
+  web/          # Landingpage und Dokumentation (Next.js)
+
+xfetch-layers/
+  catalog/      # Layer-Routing-Katalog
+  dev/          # Entwicklungs-Layer
+  git/          # Git-Layer
+  net/          # Netzwerk-Monitoring-Layer
+  wasm/         # Optionaler WebAssembly-Runtime-Layer
+  security/     # Security-Layer
 ```
 
 ### Haupt-CLI (`xfetch/`)
 
-```
-xfetch/
-  src/
-    main.rs           # Einstiegspunkt
-    cli.rs            # CLI-Argument-Parsing (clap)
-    config.rs         # JSONC-Konfigurationsladen
-    cache.rs          # Daten-Caching mit TTL
-    ui.rs             # Render-Orchestrator
-    ui/
-      nodes.rs        # Render-Baum-Vorbereitung
-      layout.rs       # Layout-Verteilung
-      logo.rs         # Logo-Laden (ASCII, Bild)
-      print.rs        # Terminal-Ausgabe-Rendering
-      renders.rs      # Layout-Render-Implementierungen
-      x.rs            # Pfaderweiterungs-Hilfsfunktionen
-    info/
-      mod.rs          # Info-Struktur und Orchestrierung
-      system.rs       # OS-, Kernel-, Netzwerkinfo
-      software.rs     # Shell-, Terminal-, Paket-, Benutzerinfo
-      hardware.rs     # CPU-, GPU-, Speicher-, Festplatten-, Akkuinfo
-    plugins/
-      mod.rs          # Plugin-Erkennung und -Benennung
-      install.rs      # Plugin-Installation
-      manage.rs       # Plugin-Auflistung und -Entfernung
-      run.rs          # Plugin-Ausfuhrung
-```
+Das Core-Binary liegt unter `src/` und ist in fokussierte Verantwortungsordner aufgeteilt (`cli/`, `config/`, `info/`, `ui/`, `addons/`, `plugins/`, `effects/`, `extensions/`, `commands/`, `layers/`, `update/`, `runtime/` sowie Support-Module für Cache, atomare Schreibvorgänge, Hashing, Netzwerk und Subprozesse). Gast-Runtimes werden nicht in den Core gelinkt: Die WebAssembly-Runtime liegt im optionalen `wasm`-Layer und der Core behält nur die generische Naht `src/addons/runtime/`.
 
-### Plugin-API (`api/`)
+Die maßgebliche Architektur, Code-Map, Build-/Release-Pipeline und Entwicklungs-Checkliste stehen in den Upstream-Struktur-Kapiteln:
+
+- [Struktur-Index](https://github.com/xfetch-cli/xfetch/tree/main/docs/en/structure)
+- [01 Architektur](https://github.com/xfetch-cli/xfetch/blob/main/docs/en/structure/01-architecture.md)
+- [02 Code-Layout](https://github.com/xfetch-cli/xfetch/blob/main/docs/en/structure/02-code-layout.md)
+- [03 Build und Release](https://github.com/xfetch-cli/xfetch/blob/main/docs/en/structure/03-build-and-release.md)
+- [04 Entwicklung](https://github.com/xfetch-cli/xfetch/blob/main/docs/en/structure/04-development.md)
+- [05 Kandidaten und Grenzen](https://github.com/xfetch-cli/xfetch/blob/main/docs/en/structure/05-candidates-and-boundaries.md)
+
+Die spanische Spiegelung liegt unter [`docs/es/structure/`](https://github.com/xfetch-cli/xfetch/tree/main/docs/es/structure) (Map: `docs/es/estructura.md`).
+
+### Dokumentationslayout
+
+Die Upstream-Dokumentation ist in Task-Guides und Maintainer-Struktur-Kapitel aufgeteilt:
 
 ```
-api/
-  crates/
-    plugin-api/
-      src/
-        lib.rs        # Offentliche Re-Exports
-        protocol.rs   # Drahtprotokoll-Typen
-        entrypoints.rs # Plugin-Einstiegspunkt-Helfer
-        io.rs         # JSON-stdin/stdout-Helfer
-        error.rs      # Fehlertypen
+docs/
+  README.md           # Zweisprachiger Dokumentationsindex
+  en/
+    guides/           # Benutzer- und Addon-Autoren-Guides
+    structure/        # Architektur- und Entwicklungskapitel
+    structure.md      # Struktur-Map
+  es/
+    guides/           # Spanische Guides
+    structure/        # Spanische Struktur-Kapitel
+    estructura.md     # Spanische Struktur-Map
 ```
 
-### Offizielle Plugins (`plugins/`)
-
-```
-plugins/
-  plugins/
-    animate-logo/       # Logo-Animation-Plugin
-    display-resolution/ # Monitorauflosungs-Plugin
-    docker/             # Docker-Statistik-Plugin
-    github-stats/       # GitHub-Profil-Plugin
-    music-player/       # MPD- und Spotify-Plugin
-    theme-detection/    # GTK-/KDE-Theme-Plugin
-    timezone/           # Zeitzonen-Plugin
-    user-info/          # Benutzerkonto-Plugin
-    weather/            # Wetter-Plugin
-```
+Englisch ist die Autorenquelle; aktualisiere die spanische Spiegelung im selben Change. Hilfeausgabe und Dokumentation enthalten keine Emojis.
 
 ## Entwicklungsworkflow
 
-### Tests ausfuhren
+### Tests ausführen
 
 ```bash
-# Alle Tests ausfuhren
+# Alle Tests ausführen
 cd xfetch
 cargo test
 
-# Tests mit Ausgabe ausfuhren
+# Tests mit Ausgabe ausführen
 cargo test -- --nocapture
 
-# Einen bestimmten Test ausfuhren
+# Einen bestimmten Test ausführen
 cargo test test_name
 ```
 
-### Code-Qualitat
+Unit-Tests liegen neben ihrem Modul in `tests.rs` oder `tests/`-Ordnern. CLI-Integrationstests liegen in `tests/` (`cli.rs`, `share_mode.rs`, `help_snapshots.rs` plus `snapshots/`) und treiben das gebaute Binary mit isolierten `HOME`/`XDG`-Verzeichnissen. `scripts/test-cli-sandbox.sh` ist ein manueller Release-Binary-Check.
+
+### Code-Qualität
 
 ```bash
 # Lint
-cargo clippy
+cargo clippy --all-targets -- -D warnings
 
 # Formatieren
 cargo fmt
 
-# Prufen (schnelle Kompilierung, kein Binary)
+# Prüfen (schnelle Kompilierung, kein Binary)
 cargo check
 ```
 
 ### Plugins testen
 
 ```bash
-# Ein Info-Plugin uber das JSON-Protokoll testen
+# Ein Info-Plugin über das JSON-Protokoll testen
 echo '{"version":1,"kind":"info_provider","args":null}' \
   | ./target/release/xfetch-plugin-my-plugin
 
@@ -141,15 +131,17 @@ echo '{"version":1,"kind":"logo_animation","lines":["hello"],"args":{"fps":12}}'
   | ./target/release/xfetch-plugin-my-plugin
 ```
 
+Wasm-Gastartefakte benötigen den optionalen `wasm`-Runtime-Layer (`xfetch install wasm`). Autorenguides und SDK-Notizen stehen in der [xfetch-cli/api-Dokumentation](https://github.com/xfetch-cli/api/tree/main/docs).
+
 ## Plugins schreiben
 
 ### Namenskonvention
 
-Plugin-Binaries mussen der Namenskonvention `xfetch-plugin-<name>` folgen, damit der Kern sie finden kann.
+Plugin-Binaries müssen der Namenskonvention `xfetch-plugin-<name>` folgen, damit der Kern sie finden kann.
 
 ### Plugin-Protokoll
 
-Plugins kommunizieren mit dem xfetch-Kern uber ein JSON-Protokoll uber stdin/stdout:
+Plugins kommunizieren mit dem xfetch-Kern über ein JSON-Protokoll über stdin/stdout:
 
 1. Der Kern schreibt eine JSON-Anfrage in das stdin des Plugins
 2. Das Plugin verarbeitet die Anfrage
@@ -185,7 +177,7 @@ fn main() {
 }
 ```
 
-### Cargo.toml fur Plugins
+### Cargo.toml für Plugins
 
 ```toml
 [package]
@@ -196,27 +188,27 @@ edition = "2024"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-xfetch-plugin-api = { git = "https://github.com/xfetch-cli/api", package = "xfetch-plugin-api" }
+xfetch-plugin-api = "0.3.3"
 ```
 
 ### Plugin-Standards
 
 - Den gesamten Code und die Dokumentation in Englisch verfassen
-- Das gemeinsame `xfetch-plugin-api`-Crate fur Protokolltypen verwenden
+- Das gemeinsame `xfetch-plugin-api`-Crate (crates.io) für Protokolltypen verwenden
 - Fehler explizit behandeln -- auf stderr schreiben und mit Status ungleich Null beenden
-- Keine Anzeige- oder Terminalbibliotheken verwenden (der Kern ubernimmt das Rendering)
+- Keine Anzeige- oder Terminalbibliotheken verwenden (der Kern übernimmt das Rendering)
 - Plugins auf eine einzige Verantwortung konzentrieren
-- Abhangigkeiten minimieren
+- Abhängigkeiten minimieren
 - Netzwerk- oder E/A-Fehler elegant mit informativen Meldungen behandeln
 
 ## Pull-Request-Prozess
 
-1. Forken Sie das Repository und erstellen Sie einen Feature-Branch
-2. Implementieren Sie Ihre Anderungen gemaa den Codierungsstandards
+1. Forken Sie das Repository und erstellen Sie einen Feature-Branch vom aktuellen `dev`
+2. Implementieren Sie Ihre Änderungen gemäß den Codierungsstandards
 3. Stellen Sie sicher, dass `cargo build --release` erfolgreich ist
-4. Fugen Sie Tests fur neue Funktionen hinzu
-5. Fuhren Sie `cargo test` aus, um zu uberprufen, dass alle Tests bestanden werden
-6. Reichen Sie einen Pull-Request mit einer klaren Beschreibung Ihrer Anderungen ein
+4. Fügen Sie Tests für neue Funktionen hinzu
+5. Führen Sie `cargo test` und `cargo clippy --all-targets -- -D warnings` aus
+6. Reichen Sie einen Pull-Request gegen `dev` mit einer klaren Beschreibung Ihrer Änderungen ein
 
 ## Tests
 
@@ -224,26 +216,27 @@ xfetch-plugin-api = { git = "https://github.com/xfetch-cli/api", package = "xfet
 
 | Kategorie | Ort | Beschreibung |
 |----------|----------|-------------|
-| Unit-Tests | In jeder Quelldatei | Tests fur einzelne Funktionen |
-| Integrationstests | `src/`-Submodule | Tests fur Modulinteraktionen |
-| Plugin-Protokoll-Tests | `api/crates/plugin-api/src/protocol.rs` | Serialisierungs- und Validierungstests |
+| Unit-Tests | Neben Modulen (`tests.rs` / `tests/`) | Tests für einzelne Funktionen |
+| CLI-Integrationstests | `tests/` (`cli.rs`, `share_mode.rs`) | End-to-End-Checks mit isoliertem HOME/XDG |
+| Hilfe-Snapshots | `tests/help_snapshots.rs`, `tests/snapshots/` | Hilfe- und deterministische Ausgabeverträge |
+| Plugin-Protokoll-Tests | `xfetch-cli/api`-Repository | Serialisierungs- und Validierungstests |
 
 ### Vorhandene Testabdeckung
 
-- Cache-System: set/get, Ablauf, fehlende Schlussel, Bereinigung
-- Konfigurations-Parsing: Modulbaum, Injektionspravention
-- Layout-Rendering: klassisch, side-block, Baum, leere Falle
+- Cache-System: set/get, Ablauf, fehlende Schlüssel, Bereinigung
+- Konfigurations-Parsing: Modulbaum, Injektionsprävention
+- Layout-Rendering: klassisch, side-block, Baum, leere Fälle
 - Logo-Laden: Standard-Logo, Pfaderweiterung
-- Info-Module: Hostname, Akku, GPU, Pakete, OS, Kernel, Uptime, Datum/Uhrzeit, Benutzer, Desktop
+- Info-Module: Hostname, Akku, GPU, Pakete, OS, Kernel, Uptime, Datum/Uhrzeit, Benutzer, Desktop, erweiterte Probes
 - Plugin-System: Benennung, Binary-Erkennung, Kandidatenverzeichnisse
 
 ## Sicherheit
 
-- Melden Sie Sicherheitslucken an `x@xscriptor.com`
+- Melden Sie Sicherheitslücken an `x@xscriptor.com`
 - Antwortziel: innerhalb von 7 Tagen
 - Legen Sie keine Geheimnisse oder Token in Plugin-Argumenten in der Versionskontrolle offen
-- Verwenden Sie Umgebungsvariablen oder sichere Konfiguration fur sensible Daten
+- Verwenden Sie Umgebungsvariablen oder sichere Konfiguration für sensible Daten
 
 ## Lizenz
 
-Der xfetch-Kern ist unter GPL-3.0-only lizenziert. Mit Ihrem Beitrag stimmen Sie zu, dass Ihre Beitrage zum Kern unter GPL-3.0-only lizenziert werden. Addons von Drittanbietern konnen ihre eigenen Lizenzen unter der Addon-Ausnahme verwenden.
+Der xfetch-Kern ist unter GPL-3.0-only lizenziert. Mit Ihrem Beitrag stimmen Sie zu, dass Ihre Beiträge zum Kern unter GPL-3.0-only lizenziert werden. Addons von Drittanbietern können ihre eigenen Lizenzen unter der Addon-Ausnahme verwenden.

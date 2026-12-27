@@ -9,11 +9,16 @@ Cuenta de paquetes de repositorio y AUR desde la base de datos local de pacman, 
 
 ## Instalacion
 
+El soporte WebAssembly lo proporciona la capa opcional `wasm`: instálala con `xfetch install wasm` (o `xfetch layer install wasm`) antes de usar este plugin. El binario del núcleo no enlaza el runtime wasm; sin la capa, los plugins wasm muestran un aviso de instalación. Los plugins nativos no la necesitan.
+
 ```bash
+xfetch install wasm
+xfetch plugin install wasm-pacman
+# o desde un checkout local
 xfetch plugin install ./plugins/wasm-pacman
 ```
 
-El instalador compila el invitado con su manifiesto cuando hace falta.
+Las instalaciones de catálogo descargan el artefacto `.wasm` prebuilt fijado por `artifact_url` y `sha256` en el manifiesto del plugin. Un checkout local compila mediante el manifiesto cuando hace falta; `--source` fuerza la compilación y `--prebuilt` exige un artefacto publicado.
 
 ## Configuracion
 

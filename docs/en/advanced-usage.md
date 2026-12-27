@@ -2,7 +2,9 @@
 
 ## Benchmark Mode
 
-The `--benchmark` flag displays timing information for the parallel probe phase and total execution:
+For measured latency, RSS, footprint and comparisons against fastfetch and other fetch tools on macOS, Windows and Linux, see the [Benchmarks](benchmarks.md) page.
+
+The `--benchmark` flag prints internal collection timings for the current run and configuration:
 
 ```bash
 xfetch --benchmark
@@ -11,14 +13,18 @@ xfetch --benchmark
 Example output:
 
 ```
-Parallel probes:   127ms
-Total time:        189ms
+--- Benchmark -------------------------------
+  Parallel (probes):             0.012s
+  Total:                         0.018s
+---------------------------------------------
 ```
 
 Benchmark timing covers:
 
-- **Parallel probes:** GPU detection, package counting, and public IP fetching (run concurrently via `thread::scope`)
-- **Total time:** Entire execution including config loading, module gathering, rendering, and output
+- **Parallel (probes):** the concurrent probe phase (GPU, battery, datetime, packages, public IP and info plugins) that runs via `thread::scope`
+- **Total:** the info collection step inside `Info::with_config` (snapshot, probe threads, cache resolution and extended module branches)
+
+It excludes process startup, config loading and pre-fetch hooks, info building, rendering and output. It also runs once with your real configuration, so plugins, network probes, cold package caches or extra modules can make it much slower than the isolated, warm-cache, multi-run medians on the [Benchmarks](benchmarks.md) page. To reproduce those numbers on Linux use `bash scripts/bench-linux.sh` from the xfetch repository (Windows: `powershell -File scripts/bench-windows.ps1`), which runs repeated full-process measurements with isolated `HOME`/XDG paths.
 
 ## Cache System
 
@@ -92,22 +98,23 @@ The plugin-based weather module also makes external API calls. To disable it, si
 `--share` produces a plain `key: value` report without the logo, icons, colors
 or boxed layouts, for pasting into issues, chats or documentation. It hides
 identifying modules by default: `user`, `hostname`/`host`, `header`,
-`local_ip`, `local_ip:v6`, `public_ip`, `interfaces`, the `palette` row and all
-plugin output. It also hides `dns` and `wifi` since 1.0.6.
+`local_ip`, `local_ip:v6`, `public_ip`, `interfaces` (including
+`interfaces:link`), `neighbors`, `dns`, `wifi`, the `palette` row and all
+plugin output. `neighbors` and `interfaces:link` are hidden since 1.0.8, in
+addition to `dns` and `wifi` since 1.0.6.
 
 ```bash
 xfetch --share
 xfetch --share --json
-xfetch --share --layout compact
+xfetch --share --config ~/.config/xfetch/config.jsonc
 ```
 
 `share_hide` adds exact keys or the group selectors `packages` (all
 `packages:<manager>` keys) and `plugin` (all plugin keys); the built-in list is
 always applied. Share mode does not run info plugins, config providers, effects,
 logo animations or layer `post_render` hooks, and it disables public-IP
-fetching. It accepts `--json` and `--config` only.
+fetching. It accepts `--json` and an optional `--config <PATH>` only.
 
-## Cross-Platform Behavior
 ## Cross-Platform Behavior
 
 xfetch automatically adapts to the operating system.
@@ -119,8 +126,8 @@ xfetch automatically adapts to the operating system.
 | GPU | `lspci -mm` | `system_profiler SPDisplaysDataType` | `wmic` or PowerShell |
 | Battery | `/sys/class/power_supply/BAT*` | `pmset -g batt` | `wmic path Win32_Battery` |
 | Shell | `$SHELL` | `$SHELL` | Parent process chain walk |
-| Datetime | `date` command | `date` command | PowerShell |
-| Packages | pacman, dpkg, rpm, flatpak, snap, apk, nix-env | brew | scoop, winget |
+| Datetime | `date` command (in-process formats on macOS) | In-process | Native platform API |
+| Packages | pacman, aur, xpm, xp, xpm-aur, dpkg, rpm, flatpak, snap, apk, nix-env | brew | scoop, winget |
 | Config path | `~/.config/xfetch/` | `~/Library/Application Support/xfetch/` | `%APPDATA%/xfetch/` |
 | Cache path | `~/.cache/xfetch/` | `~/Library/Caches/xfetch/` | `%LOCALAPPDATA%/xfetch/` |
 | Binary name | `xfetch-plugin-<name>` | `xfetch-plugin-<name>` | `xfetch-plugin-<name>.exe` |
@@ -225,7 +232,6 @@ Installed layers can participate in the fetch when enabled in `layers`:
 See [Layers](layers) for the protocol and the author guide.
 
 ## CLI Automation
-## CLI Automation
 
 The full command reference is in [CLI Reference](cli.md). The most useful automation entry points:
 
@@ -263,8 +269,9 @@ The following probes run concurrently using Rust's `thread::scope`:
 - GPU detection
 - Package counting
 - Public IP fetching
+- Extended opt-in CPU/inventory probes on Linux
 
-This reduces total execution time by running I/O-bound operations in parallel.
+This reduces total execution time by running I/O-bound operations in parallel. In 1.0.8 the Linux fetch path resolves GPU names from `/sys/bus/pci/devices` + `pci.ids` (keeping the `lspci -mm` fallback), uses a single `getifaddrs` pass for address-only network modules, runs xpm/pacman package database scans on bounded scoped worker threads and loads only requested `sinf` hardware sections. macOS probes use IOKit for GPU and battery, in-process datetime formatting and the opt-in fast disk listing (`DiskRefreshKind::with_fast_storage()`). The Windows fetch path walks only process ancestors for shell detection, reads `%APPDATA%`/`%LOCALAPPDATA%` directly, runs the sinf snapshot and probe threads concurrently and counts Scoop apps from its apps directories with `scoop list` as fallback. See [Benchmarks](benchmarks.md) for measured results.
 
 ### Lazy Initialization
 
@@ -299,8 +306,7 @@ Package counts and public IP lookups are cached with TTLs to avoid redundant sys
 | `XFETCH_BACKUP_PASSPHRASE` | Passphrase for encrypted config backups | `config backup`/`restore` |
 | `XFETCH_WASM_LOG_LEVEL` | Wasm guest log threshold (`off`..`debug`) | Wasm runtime |
 | `XFETCH_THEME_INDEX` / `XFETCH_LOGOS_URL` | Theme registry and logo catalog overrides | Theme/logo commands |
-| `XFETCH_UPDATE_API` | GitHub API endpoint for updates | `xfetch update` || `XFETCH_PLUGIN_REPO` | Plugin repository URL | Plugin installation |
-| `XFETCH_PLUGIN_DEV_DIR` | Plugin development directory | Plugin discovery |
+| `XFETCH_UPDATE_API` | GitHub API endpoint for updates | `xfetch update` |
 | `GITHUB_USER` | GitHub username | github-stats plugin |
 | `GH_TOKEN` / `GITHUB_TOKEN` | GitHub token to raise the update API rate limit | `xfetch update` |
 | `CARGO_NET_GIT_FETCH_WITH_CLI` | Force git CLI fetch | Plugin builds |

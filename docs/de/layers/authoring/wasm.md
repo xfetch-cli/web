@@ -6,6 +6,15 @@ Umgebungsvariablen und Argumente müssen durch das Layer-Manifest gewährt
 werden. Wähle Wasm, wenn das Feature keinen uneingeschränkten lokalen Zugriff
 benötigt.
 
+Die Wasm-Runtime ist nicht in den xfetch-Core eingelinkt. Sie wird als optionaler
+offizieller Layer `wasm` ausgeliefert; installiere ihn mit `xfetch install wasm`
+oder `xfetch layer install wasm`, bevor du Gäste ausführst oder `xfetch wasm
+inspect/run/wit` nutzt. Der Layer registriert sich über `guest_runtime` in seiner
+`xfetch-layer.json`, und der Core lehnt Gast-Artefakte mit einem umsetzbaren
+Installationshinweis ab, wenn kein Runtime-Layer installiert ist. Siehe das
+[Wasm-Layer-Repository](../repos/wasm.md) für Befehle, Provider-Protokoll und
+Prebuilt-Artefakte.
+
 Es gibt zwei Gast-Formen:
 
 | Form | Ziel | Anfrage/Antwort | Host-Aufrufe |
@@ -239,6 +248,14 @@ Wasm-Hooks behalten ihr Manifest-`timeout_ms`; der Konfigurationswert
 
 ## Sicherheitshinweise
 
+- Installiere den Runtime-Layer aus einer vertrauenswürdigen Quelle
+  (`xfetch install wasm`); der Layer ist ein natives Executable, das wasmtime
+  einbettet und mit deinen Rechten läuft, während Gäste deny-by-default sind.
+- Ein Manifest-`build`-Befehl läuft auf dem Host mit deinen Rechten und verlangt
+  Bestätigung im Terminal (oder `XFETCH_ALLOW_BUILD=1` nicht-interaktiv).
+- Heruntergeladene Gast-Artefakte erfordern einen SHA-256-Digest; der Layer
+  verifiziert Bytes vor dem Schreiben, begrenzt Downloads auf 64 MiB und
+  validiert den Wasm-Header.
 - Halte `http.allow` leer, es sei denn, der Layer benötigt Netzwerkzugriff.
 - Beschränke `exec.allow` auf die exakt benötigten Programme.
 - Mounte nur die Verzeichnisse, die der Layer lesen oder schreiben muss.

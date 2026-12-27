@@ -2,7 +2,9 @@
 
 ## Modo de Evaluación Comparativa
 
-La bandera `--benchmark` muestra información de tiempo para la fase de sondeo paralelo y la ejecución total:
+Para resultados medidos de latencia, RSS, huella y comparativas frente a fastfetch y otras herramientas fetch en macOS, Windows y Linux, consulta la página [Benchmarks](benchmarks.md).
+
+La bandera `--benchmark` imprime tiempos internos de recolección para la ejecución y configuración actuales:
 
 ```bash
 xfetch --benchmark
@@ -11,14 +13,18 @@ xfetch --benchmark
 Ejemplo de salida:
 
 ```
-Parallel probes:   127ms
-Total time:        189ms
+--- Benchmark -------------------------------
+  Parallel (probes):             0.012s
+  Total:                         0.018s
+---------------------------------------------
 ```
 
 La medición de tiempo cubre:
 
-- **Sondeos paralelos:** Detección de GPU, conteo de paquetes y obtención de IP pública (ejecutados concurrentemente mediante `thread::scope`)
-- **Tiempo total:** Ejecución completa incluyendo carga de configuración, recopilación de módulos, renderizado y salida
+- **Parallel (probes):** la fase de sondeo concurrente (GPU, batería, fecha/hora, paquetes, IP pública y plugins de información) ejecutada mediante `thread::scope`
+- **Total:** el paso de recolección de información dentro de `Info::with_config` (snapshot, hilos de sondeo, resolución de caché y ramas de módulos extendidos)
+
+No incluye el arranque del proceso, la carga de configuración ni los hooks `pre_fetch`, la construcción de `Info`, el renderizado ni la salida. Además se ejecuta una sola vez con tu configuración real, así que los plugins, las sondas de red, una caché de paquetes fría o módulos adicionales pueden hacerlo mucho más lento que las medianas de la página [Benchmarks](benchmarks.md), medidas con configuración aislada, caché caliente y múltiples repeticiones. Para reproducir esas cifras en Linux usa `bash scripts/bench-linux.sh` del repositorio de xfetch (Windows: `powershell -File scripts/bench-windows.ps1`), que mide el proceso completo repetidas veces con rutas `HOME`/XDG aisladas.
 
 ## Sistema de Caché
 
@@ -92,22 +98,24 @@ El módulo meteorológico basado en plugins también realiza llamadas a API exte
 `--share` produce un informe plano `key: value` sin logo, iconos, colores ni
 layouts con cajas, para pegar en issues, chats o documentación. Oculta módulos
 identificativos por defecto: `user`, `hostname`/`host`, `header`, `local_ip`,
-`local_ip:v6`, `public_ip`, `interfaces`, la fila `palette` y toda la salida de
-plugins. Desde 1.0.6 también oculta `dns` y `wifi`.
+`local_ip:v6`, `public_ip`, `interfaces` (incluida `interfaces:link`),
+`neighbors`, `dns`, `wifi`, la fila `palette` y toda la salida de plugins.
+Desde 1.0.8 también oculta `neighbors` e `interfaces:link`, además de `dns` y
+`wifi` desde 1.0.6.
 
 ```bash
 xfetch --share
 xfetch --share --json
-xfetch --share --layout compact
+xfetch --share --config ~/.config/xfetch/config.jsonc
 ```
 
 `share_hide` añade claves exactas o los selectores de grupo `packages` (todas
 las claves `packages:<manager>`) y `plugin` (todas las claves de plugin); la
 lista integrada siempre se aplica. El modo share no ejecuta info plugins,
 config providers, efectos, animaciones de logo ni hooks `post_render` de capas,
-y desactiva el fetch de IP pública. Solo acepta `--json` y `--config`.
+y desactiva el fetch de IP pública. Solo acepta `--json` y un `--config <PATH>`
+opcional.
 
-## Comportamiento Multiplataforma
 ## Comportamiento Multiplataforma
 
 xfetch se adapta automáticamente al sistema operativo.
@@ -119,8 +127,8 @@ xfetch se adapta automáticamente al sistema operativo.
 | GPU | `lspci -mm` | `system_profiler SPDisplaysDataType` | `wmic` o PowerShell |
 | Batería | `/sys/class/power_supply/BAT*` | `pmset -g batt` | `wmic path Win32_Battery` |
 | Shell | `$SHELL` | `$SHELL` | Recorrido de la cadena de procesos padre |
-| Fecha/Hora | Comando `date` | Comando `date` | PowerShell |
-| Paquetes | pacman, dpkg, rpm, flatpak, snap, apk, nix-env | brew | scoop, winget |
+| Fecha/Hora | Comando `date` (formatos en proceso en macOS) | En proceso | API nativa de plataforma |
+| Paquetes | pacman, aur, xpm, xp, xpm-aur, dpkg, rpm, flatpak, snap, apk, nix-env | brew | scoop, winget |
 | Ruta de configuración | `~/.config/xfetch/` | `~/Library/Application Support/xfetch/` | `%APPDATA%/xfetch/` |
 | Ruta de caché | `~/.cache/xfetch/` | `~/Library/Caches/xfetch/` | `%LOCALAPPDATA%/xfetch/` |
 | Nombre de binario | `xfetch-plugin-<nombre>` | `xfetch-plugin-<nombre>` | `xfetch-plugin-<nombre>.exe` |
@@ -227,7 +235,6 @@ Las capas instaladas pueden participar en el fetch cuando se habilitan en
 Ver [Capas](layers) para el protocolo y la guía de autor.
 
 ## Automatización de la CLI
-## Automatización de la CLI
 
 La referencia completa de comandos está en [Referencia de la CLI](cli.md). Los puntos de entrada más útiles para automatizar:
 
@@ -265,8 +272,9 @@ Los siguientes sondeos se ejecutan concurrentemente usando `thread::scope` de Ru
 - Detección de GPU
 - Conteo de paquetes
 - Obtención de IP pública
+- Sondas extendidas opt-in de CPU/inventario en Linux
 
-Esto reduce el tiempo total de ejecución al ejecutar operaciones de E/S en paralelo.
+Esto reduce el tiempo total de ejecución al ejecutar operaciones de E/S en paralelo. En 1.0.8 la ruta de fetch de Linux resuelve nombres de GPU desde `/sys/bus/pci/devices` + `pci.ids` (manteniendo el fallback `lspci -mm`), usa una sola pasada `getifaddrs` para módulos de red solo de direcciones, ejecuta escaneos de paquetes xpm/pacman en hilos worker acotados y carga solo las secciones de hardware `sinf` solicitadas. Las sondas de macOS usan IOKit para GPU y batería, formato datetime en proceso y el listado rápido de discos opt-in (`DiskRefreshKind::with_fast_storage()`). La ruta de fetch de Windows recorre solo los ancestros del proceso para detectar el shell, lee `%APPDATA%`/`%LOCALAPPDATA%` directamente, ejecuta el snapshot de sinf y los hilos de sondas concurrentemente y cuenta apps de Scoop desde sus directorios de apps con `scoop list` como fallback. Consulta [Benchmarks](benchmarks.md) para resultados medidos.
 
 ### Inicialización Perezosa
 
@@ -301,8 +309,7 @@ Los conteos de paquetes y las consultas de IP pública se almacenan en caché co
 | `XFETCH_BACKUP_PASSPHRASE` | Passphrase de backups cifrados | `config backup`/`restore` |
 | `XFETCH_WASM_LOG_LEVEL` | Umbral de logs de invitados wasm (`off`..`debug`) | Runtime wasm |
 | `XFETCH_THEME_INDEX` / `XFETCH_LOGOS_URL` | Overrides de registro de temas y catálogo de logos | Comandos de tema/logo |
-| `XFETCH_UPDATE_API` | Endpoint de GitHub para updates | `xfetch update` || `XFETCH_PLUGIN_REPO` | URL del repositorio de plugins | Instalación de plugins |
-| `XFETCH_PLUGIN_DEV_DIR` | Directorio de desarrollo de plugins | Descubrimiento de plugins |
+| `XFETCH_UPDATE_API` | Endpoint de GitHub para updates | `xfetch update` |
 | `GITHUB_USER` | Nombre de usuario de GitHub | Plugin github-stats |
 | `GH_TOKEN` / `GITHUB_TOKEN` | Token de GitHub para elevar el límite de la API de actualizaciones | `xfetch update` |
 | `CARGO_NET_GIT_FETCH_WITH_CLI` | Forzar git CLI fetch | Compilaciones de plugins |

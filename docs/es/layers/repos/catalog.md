@@ -16,25 +16,33 @@ github.com/xfetch-layers/
 ├── catalog/        este repositorio: rutas ordenadas
 ├── docs/           documentación de usuario y autor
 ├── dev/            repo de capa: bundle `dev` + index.json
-├── git/            repo de capa: bundle `git` + index.json
 ├── security/       repo de capa: bundle de seguridad + index.json
+├── git/            repo de capa: bundle git + index.json
+├── net/            repo de capa: bundle net + index.json
+├── wasm/           repo de capa: runtime de invitados wasm + index.json
 ├── sysops/         futuro repo de capa
 └── .github/        perfil de org y ficheros de comunidad
 ```
+
+`xfetch-layers/docs` contiene la documentación de autor y usuario (esta
+documentación se refleja en la web de xfetch bajo `docs/*/layers/`). Las
+implementaciones, manifiestos e índices por capa viven en los repositorios de
+capa listados arriba.
 
 ## Los tres niveles
 
 | Nivel | Repositorio | Responsabilidad |
 | --- | --- | --- |
 | Enrutamiento | `xfetch-layers/catalog` | Rutas ordenadas; `dev` primero |
-| Catálogo de capa | `xfetch-layers/dev`, `xfetch-layers/security`, ... | Una entrada para la capa del repo |
-| Source de capa | raíz del repo, `layers/<name>` o `commands/<name>` | Manifiesto, crate, features, tests, README |
+| Catálogo de capa | `xfetch-layers/dev`, `xfetch-layers/security`, `xfetch-layers/git`, `xfetch-layers/net`, `xfetch-layers/wasm`, ... | Una entrada para la capa del repo |
+| Source de capa | raíz del repo o `layers/<name>` | Manifiesto, crate, features, tests, README |
 
 Un repositorio de capa es normalmente **una capa**: un bundle instalable con
-varias features. `dev` es una capa con features `project`, `tools`, `review`, `release`,
-`summary` y `check`; `git` es una capa separada porque la inspección de
-repositorios es una superficie de comandos independiente. Ninguno de los dos es
-un catálogo de capas independientes de desarrollo.
+varias features. `dev` es una capa con features `project`, `tools`, `review`,
+`release`, `summary`, `check` y `tree`. No es un catálogo de capas independientes
+de desarrollo. La inspección de Git vive en su propia capa `git`, la
+monitorización de red local en `net`, el runtime WebAssembly en `wasm` y el
+inventario/firma de seguridad en `security`.
 
 El core lee el catálogo de enrutamiento, después el índice de la capa y después
 instala el source. Cada capa es dueña de su manifiesto y de su
@@ -42,12 +50,12 @@ instala el source. Cada capa es dueña de su manifiesto y de su
 
 ## Catálogo central de enrutamiento
 
-`index.json` en la raíz de este repositorio.
+`index.json` en la raíz de este repositorio:
 
 ```json
 {
   "schema_version": 1,
-  "catalog_version": "0.1.0",
+  "catalog_version": "0.2.0",
   "default_category": "dev",
   "routes": [
     {
@@ -63,6 +71,27 @@ instala el source. Cada capa es dueña de su manifiesto y de su
       "description": "Security, audit and verification layers",
       "repo": "https://github.com/xfetch-layers/security.git",
       "index": "https://raw.githubusercontent.com/xfetch-layers/security/main/index.json"
+    },
+    {
+      "category": "git",
+      "priority": 20,
+      "description": "Git repository inspection layer",
+      "repo": "https://github.com/xfetch-layers/git.git",
+      "index": "https://raw.githubusercontent.com/xfetch-layers/git/main/index.json"
+    },
+    {
+      "category": "net",
+      "priority": 30,
+      "description": "Local network monitoring toolkit",
+      "repo": "https://github.com/xfetch-layers/net.git",
+      "index": "https://raw.githubusercontent.com/xfetch-layers/net/main/index.json"
+    },
+    {
+      "category": "wasm",
+      "priority": 40,
+      "description": "WebAssembly guest runtime and tooling",
+      "repo": "https://github.com/xfetch-layers/wasm.git",
+      "index": "https://raw.githubusercontent.com/xfetch-layers/wasm/main/index.json"
     }
   ],
   "entries": []
@@ -96,6 +125,9 @@ instala el source. Cada capa es dueña de su manifiesto y de su
 - Las prioridades deben ser no decrecientes en el orden del array si existen.
 - Toda ruta debe tener `repo` e `index`.
 - `entries` normalmente está vacío; el enrutamiento es dinámico.
+- Añadir una ruta de capa no cambia `catalog_version`; solo cambia ante
+  cambios estructurales de este repositorio (esquema, layout o mecánica de
+  enrutamiento).
 
 ### Por qué `dev` va primero
 
@@ -105,17 +137,17 @@ ninguna ruta coincide.
 ## Índice de capa
 
 Cada repositorio de capa publica `index.json` en su raíz. Normalmente tiene una
-entrada.
+entrada. La entrada actual de `dev`:
 
 ```json
 {
   "schema_version": 1,
-  "catalog_version": "0.2.0",
+  "catalog_version": "0.1.0",
   "entries": [
     {
       "name": "dev",
       "description": "Developer workflow toolkit for xfetch",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "kind": "layer",
       "runtime": "native",
       "path": ".",
@@ -126,6 +158,16 @@ entrada.
   ]
 }
 ```
+
+Las versiones actuales de capa y mínimas del core son:
+
+| Repositorio de capa | Versión de capa | `catalog_version` de `index.json` | `min_xfetch_version` |
+| --- | --- | --- | --- |
+| `dev` | `0.1.0` | `0.1.0` | `1.0.5` |
+| `security` | `0.1.0` | `0.1.0` | `1.0.5` |
+| `git` | `0.2.0` | `0.1.0` | `1.0.5` |
+| `net` | `0.1.0` | `0.1.0` | `1.0.5` |
+| `wasm` | `0.1.0` | `0.1.0` | `1.0.7` |
 
 El índice puede omitir `repo`; el core lo rellena desde la ruta. Si `repo` está
 presente, debe coincidir con el repo de la ruta. `category` también puede
@@ -150,13 +192,19 @@ omitirse; el core lo rellena desde la ruta.
 
 ## Source de capa
 
-El modelo por defecto es una capa por repositorio.
+El modelo por defecto es una capa por repositorio. El source de la capa es la
+raíz del repositorio cuando `xfetch-layer.json` declara el nombre solicitado. Un
+repositorio también puede tener varios sources bajo `layers/<name>`; el core
+comprueba la raíz y esos layouts.
+
+`dev` es el ejemplo de source en raíz:
 
 ```text
 dev/
 ├── Cargo.toml
 ├── xfetch-layer.json
 ├── index.json
+├── xfetch-artifacts.json
 ├── README.md
 ├── docs/
 └── src/
@@ -166,37 +214,56 @@ dev/
         ├── tools/
         ├── review/
         ├── release/
-        ├── summary.rs
-        └── check.rs
+        ├── summary/
+        ├── check/
+        └── tree/
 ```
 
-La raíz es el source de la capa cuando `xfetch-layer.json` declara el nombre
-solicitado. Un repositorio también puede tener varios sources bajo
-`layers/<name>` o `commands/<name>`; el core comprueba la raíz y esos layouts.
-La capa `git` sigue el mismo modelo de un repositorio/una capa con el comando
-de nivel superior `xfetch git`.
+Los cinco repositorios oficiales usan `path: "."`:
+
+- `dev`: crate Cargo en la raíz, features bajo `src/features/`;
+- `git`: crate Cargo en la raíz, un slice `git` con grupos de comandos;
+- `security`: crate Cargo en la raíz, features `inventory` y `metadata`;
+- `net`: crate Cargo en la raíz, las doce features de red;
+- `wasm`: crate Cargo en la raíz, capa y librería (`xfetch-layer-wasm`,
+  `xfetch_wasm_runtime`), con metadatos `guest_runtime` en su manifiesto.
+
+`dev`, `net` y `wasm` publican `xfetch-artifacts.json` en la raíz del repo para
+binarios nativos prebuilt; `net` tiene actualmente un mapa `artifacts` vacío, así
+que las instalaciones compilan desde source hasta que se active su workflow. La
+capa wasm también declara un provider mediante `guest_runtime` en
+`xfetch-layer.json`.
 
 ## Resolución de install
 
-`xfetch layer install <nombre>`:
+`xfetch layer install <nombre>` (y su alias `xfetch install <nombre>`):
 
 1. Lee el catálogo central de enrutamiento.
    - URL por defecto:
      `https://raw.githubusercontent.com/xfetch-layers/catalog/main/index.json`
    - Override con `XFETCH_LAYER_INDEX` (URL o ruta local).
-2. Si se pasa `--repo`, se salta el enrutamiento.
+2. Si se pasa `--repo`, se salta el enrutamiento y se instala desde ese repo.
 3. Si `<nombre>` es ruta local, fichero o URL, se salta el enrutamiento.
 4. Si no, recorre `routes` en orden, `dev` primero:
    1. descarga el `index` de la ruta;
    2. busca una entrada cuyo `name` o `install` coincida;
    3. rellena `repo` y `category` desde la ruta si faltan;
-   4. instala desde el repositorio y source resueltos.
+   4. resuelve el artefacto prebuilt para el host al usar la entrada de catálogo,
+      salvo que se pase `--source`;
+   5. instala el artefacto prebuilt verificado o cae al source de la capa con
+      `--source` o cuando no hay artefacto publicado para la plataforma.
 5. Si ninguna ruta coincide, cae al repo por defecto,
    `https://github.com/xfetch-layers/dev.git`.
 6. Si el repo de fallback no contiene la capa, reporta el fallo.
 
-`--all`, `search`, `available` y `update` agregan entradas de todas las rutas en
-orden. Una ruta cuyo índice no se pueda descargar se reporta y se omite.
+`--prebuilt` exige un nombre de catálogo y un artefacto publicado para el target
+del host, y falla en vez de compilar desde source. La instalación prebuilt es
+fail-closed: los metadatos inválidos y los errores de SHA-256 son errores, no
+caídas silenciosas a source. `install --all`, `search`, `available` y `update`
+agregan entradas de todas las rutas en orden. Una ruta cuyo índice no se pueda
+descargar se reporta y se omite para que un repositorio no disponible no oculte
+al resto. `layer update` e `install --all` siguen la misma política
+prebuilt/source; `--source` fuerza builds desde source.
 
 ## Fallbacks y errores
 
@@ -208,16 +275,22 @@ orden. Una ruta cuyo índice no se pueda descargar se reporta y se omite.
 | Nombre no encontrado | Prueba el repo por defecto `dev` |
 | Nombres duplicados entre rutas | Error de validación |
 | `--offline` | La resolución por red se rechaza antes de instalar |
+| `--prebuilt` sin artefacto | Error; sin fallback a source |
+| Metadatos de artefacto inválidos o SHA-256 incorrecto | Error; fail-closed |
+| `--source` | Omite artefactos prebuilt y compila desde source |
+| `--repo` con `--all` | Error de uso |
 
 ## Reglas de nombres
 
 - Los nombres de comando son globales.
-- Kebab-case en minúsculas: `dev`, `security`, `sysops`.
+- Kebab-case en minúsculas: `dev`, `security`, `git`, `net`, `wasm`, `sysops`.
 - El nombre instalado es `xfetch-layer-<name>`.
 - Evita comandos built-in de xfetch:
   `plugin`, `extension`, `command`, `layer`, `run`, `theme`, `logo`, `effects`,
-  `addon`, `wasm`, `update`, `doctor`, `modules`, `config`, `completions`,
+  `addon`, `update`, `doctor`, `modules`, `config`, `completions`,
   `man`, `schema`, `paths`, `env`, `build-info`, `self-uninstall`.
+  El core también expone `install <name>` como alias de `layer install`, y
+  `wasm` es ahora una capa oficial en vez de un subcomando reservado del core.
 - Un nombre debe ser único en todas las rutas.
 
 ## Añadir un repositorio de capa
@@ -230,7 +303,7 @@ orden. Una ruta cuyo índice no se pueda descargar se reporta y se omite.
 ```json
 {
   "category": "sysops",
-  "priority": 20,
+  "priority": 50,
   "description": "Operations toolkit",
   "repo": "https://github.com/xfetch-layers/sysops.git",
   "index": "https://raw.githubusercontent.com/xfetch-layers/sysops/main/index.json"
@@ -280,7 +353,9 @@ bash scripts/ci.sh
 
 ## Versionado
 
-- `catalog_version` sigue el tren de release de este repositorio de rutas.
+- `catalog_version` sigue los cambios estructurales de este repositorio de
+  rutas (esquema, layout o mecánica de enrutamiento); añadir una ruta de capa
+  no lo incrementa.
 - El `catalog_version` del índice de capa sigue el tren del repo de capa.
 - La `version` de la capa es el semver del paquete.
 - `min_xfetch_version` es la versión mínima compatible del core.
@@ -319,12 +394,15 @@ El core trata las fuentes que no son URL como rutas locales para pruebas.
 
 | Repositorio | Responsabilidad |
 | --- | --- |
-| `xfetch-cli/xfetch` | Core: lee este catálogo, resuelve rutas, instala |
+| `xfetch-cli/xfetch` | Core: lee este catálogo, resuelve rutas, instala, política prebuilt |
 | `xfetch-cli/api` | Protocolo de capas, WIT y SDK |
-| `xfetch-layers/docs` | Documentación de usuario y autor |
+| `xfetch-layers/docs` | Documentación de usuario y autor (copia de autoría) |
 | `xfetch-layers/catalog` | Este catálogo de enrutamiento |
 | `xfetch-layers/dev` | Primer repo de capa: bundle `dev` |
 | `xfetch-layers/security` | Repo de capa de seguridad |
+| `xfetch-layers/git` | Repo de capa de inspección de Git |
+| `xfetch-layers/net` | Repo de capa de monitorización de red local |
+| `xfetch-layers/wasm` | Repo de capa del runtime de invitados WebAssembly y sus herramientas |
 | `xfetch-layers/.github` | Perfil de org y ficheros de comunidad |
 
 ## Trabajo futuro

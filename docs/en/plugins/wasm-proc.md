@@ -3,17 +3,22 @@
 Load average, memory usage and uptime read from /proc in freestanding C.
 
 - **Kind:** `info_provider`
-- **Artifact:** `wasm-proc.wasm` (core module, about 4 KiB)
+- **Artifact:** `wasm-proc.wasm` (core module, under 2 KiB)
 - **Capabilities:** `fs: /proc` (read-only)
 - **Language:** C
 
 ## Installation
 
+WebAssembly support is provided by the optional `wasm` runtime layer: install it with `xfetch install wasm` (or `xfetch layer install wasm`) before using this plugin. The core binary does not link the wasm runtime; without the layer, wasm plugins report an install hint. Native plugins do not need it.
+
 ```bash
+xfetch install wasm
+xfetch plugin install wasm-proc
+# or from a local checkout
 xfetch plugin install ./plugins/wasm-proc
 ```
 
-The installer builds the guest through its manifest when needed.
+Catalog installs download the prebuilt `.wasm` artifact pinned by `artifact_url` and `sha256` in the plugin manifest. A local checkout builds through the manifest when needed; `--source` forces a build and `--prebuilt` requires a published artifact.
 
 ## Configuration
 

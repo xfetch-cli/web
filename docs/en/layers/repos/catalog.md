@@ -16,37 +16,45 @@ github.com/xfetch-layers/
 ├── catalog/        this repository: ordered routes
 ├── docs/           user and author documentation
 ├── dev/            layer repository: the `dev` bundle + index.json
-├── git/            layer repository: the `git` bundle + index.json
 ├── security/       layer repository: the security bundle + index.json
+├── git/            layer repository: the git bundle + index.json
+├── net/            layer repository: the net bundle + index.json
+├── wasm/           layer repository: the wasm guest runtime + index.json
 ├── sysops/         future layer repository
 └── .github/        org profile and community files
 ```
+
+`xfetch-layers/docs` holds the authoring and user documentation (this
+documentation is mirrored into the xfetch website under `docs/*/layers/`).
+Implementations, manifests and per-layer indexes live in the layer repositories
+listed above.
 
 ## The three levels
 
 | Level | Repository | Responsibility |
 | --- | --- | --- |
 | Routing | `xfetch-layers/catalog` | Ordered routes; `dev` first |
-| Layer catalog | `xfetch-layers/dev`, `xfetch-layers/security`, ... | One entry for the layer in that repository |
-| Layer source | the layer repository root, `layers/<name>` or `commands/<name>` | Manifest, Cargo crate, features, tests, README |
+| Layer catalog | `xfetch-layers/dev`, `xfetch-layers/security`, `xfetch-layers/git`, `xfetch-layers/net`, `xfetch-layers/wasm`, ... | One entry for the layer in that repository |
+| Layer source | the layer repository root or `layers/<name>` | Manifest, Cargo crate, features, tests, README |
 
 A layer repository is normally **one layer**: one installable bundle with
 several features. `dev` is one layer with `project`, `tools`, `review`,
-`release`, `summary` and `check` features; `git` is a separate layer because
-repository inspection is an independent command surface. Neither repository is
-a catalog of independent developer layers.
+`release`, `summary`, `check` and `tree` features. It is not a catalog of
+independent developer layers. Git inspection lives in its own `git` layer, local
+network monitoring in `net`, the WebAssembly runtime in `wasm`, and security
+inventory/signing in `security`.
 
 The core reads the routing catalog, then the layer index, then installs the
 layer source. Each layer owns its manifest and its `xfetch <layer> --help`.
 
 ## Central routing catalog
 
-`index.json` at the root of this repository.
+`index.json` at the root of this repository:
 
 ```json
 {
   "schema_version": 1,
-  "catalog_version": "0.1.0",
+  "catalog_version": "0.2.0",
   "default_category": "dev",
   "routes": [
     {
@@ -62,6 +70,27 @@ layer source. Each layer owns its manifest and its `xfetch <layer> --help`.
       "description": "Security, audit and verification layers",
       "repo": "https://github.com/xfetch-layers/security.git",
       "index": "https://raw.githubusercontent.com/xfetch-layers/security/main/index.json"
+    },
+    {
+      "category": "git",
+      "priority": 20,
+      "description": "Git repository inspection layer",
+      "repo": "https://github.com/xfetch-layers/git.git",
+      "index": "https://raw.githubusercontent.com/xfetch-layers/git/main/index.json"
+    },
+    {
+      "category": "net",
+      "priority": 30,
+      "description": "Local network monitoring toolkit",
+      "repo": "https://github.com/xfetch-layers/net.git",
+      "index": "https://raw.githubusercontent.com/xfetch-layers/net/main/index.json"
+    },
+    {
+      "category": "wasm",
+      "priority": 40,
+      "description": "WebAssembly guest runtime and tooling",
+      "repo": "https://github.com/xfetch-layers/wasm.git",
+      "index": "https://raw.githubusercontent.com/xfetch-layers/wasm/main/index.json"
     }
   ],
   "entries": []
@@ -95,6 +124,8 @@ layer source. Each layer owns its manifest and its `xfetch <layer> --help`.
 - Priorities must be non-decreasing in array order when present.
 - Every route must have `repo` and `index`.
 - `entries` is normally empty; routing is dynamic through layer indexes.
+- Adding a layer route does not change `catalog_version`; it only changes for
+  structural changes to this repository (schema, layout or routing mechanics).
 
 ### Why `dev` is first
 
@@ -104,17 +135,17 @@ no route matches.
 ## Layer index
 
 Each layer repository publishes `index.json` at its root. It normally has one
-entry.
+entry. The current `dev` entry:
 
 ```json
 {
   "schema_version": 1,
-  "catalog_version": "0.2.0",
+  "catalog_version": "0.1.0",
   "entries": [
     {
       "name": "dev",
       "description": "Developer workflow toolkit for xfetch",
-      "version": "0.2.0",
+      "version": "0.1.0",
       "kind": "layer",
       "runtime": "native",
       "path": ".",
@@ -125,6 +156,16 @@ entry.
   ]
 }
 ```
+
+The current layer versions and minimum core versions are:
+
+| Layer repository | Layer version | `index.json` `catalog_version` | `min_xfetch_version` |
+| --- | --- | --- | --- |
+| `dev` | `0.1.0` | `0.1.0` | `1.0.5` |
+| `security` | `0.1.0` | `0.1.0` | `1.0.5` |
+| `git` | `0.2.0` | `0.1.0` | `1.0.5` |
+| `net` | `0.1.0` | `0.1.0` | `1.0.5` |
+| `wasm` | `0.1.0` | `0.1.0` | `1.0.7` |
 
 The layer index may omit `repo`; the core fills it from the route. If `repo` is
 present, it must match the route repository. `category` may also be omitted;
@@ -149,13 +190,19 @@ the core fills it from the route.
 
 ## Layer source
 
-One layer per repository is the default model.
+One layer per repository is the default model. The layer source is the
+repository root when `xfetch-layer.json` declares the requested name. A
+repository may also keep multiple sources under `layers/<name>`; the core checks
+the root and those layouts.
+
+`dev` is the root-source example:
 
 ```text
 dev/
 ├── Cargo.toml
 ├── xfetch-layer.json
 ├── index.json
+├── xfetch-artifacts.json
 ├── README.md
 ├── docs/
 └── src/
@@ -165,19 +212,28 @@ dev/
         ├── tools/
         ├── review/
         ├── release/
-        ├── summary.rs
-        └── check.rs
+        ├── summary/
+        ├── check/
+        └── tree/
 ```
 
-The root is the layer source when `xfetch-layer.json` declares the requested
-name. A repository may also keep multiple sources under `layers/<name>` or
-`commands/<name>`; the core checks the root and those layouts. The `git` layer
-follows the same one-repository/one-layer model with the top-level command
-`xfetch git`.
+All five official repositories use `path: "."`:
+
+- `dev`: Cargo crate at the root, features under `src/features/`;
+- `git`: Cargo crate at the root, one `git` feature slice with command groups;
+- `security`: Cargo crate at the root, `inventory` and `metadata` features;
+- `net`: Cargo crate at the root, the twelve network features;
+- `wasm`: Cargo crate at the root, layer and library (`xfetch-layer-wasm`,
+  `xfetch_wasm_runtime`), with `guest_runtime` metadata in its manifest.
+
+`dev`, `net` and `wasm` publish `xfetch-artifacts.json` at the repository root
+for prebuilt native binaries; `net` currently has an empty `artifacts` map, so
+installs build from source until its workflow is enabled. The wasm layer also
+declares a provider through `guest_runtime` in `xfetch-layer.json`.
 
 ## Install resolution
 
-`xfetch layer install <name>`:
+`xfetch layer install <name>` (and its alias `xfetch install <name>`):
 
 1. Reads the central routing catalog.
    - Default URL:
@@ -189,14 +245,22 @@ follows the same one-repository/one-layer model with the top-level command
    1. fetch the route `index`;
    2. find an entry where `name` or `install` matches;
    3. fill `repo` and `category` from the route when missing;
-   4. install from the resolved repository and source path.
+   4. resolve the prebuilt artifact for the host when the catalog entry is used,
+      unless `--source` is set;
+   5. install the verified prebuilt artifact, or fall back to the layer source
+      with `--source` or when no artifact is published for the platform.
 5. If no route matches, fall back to the default layer repository, currently
    `https://github.com/xfetch-layers/dev.git`.
 6. If the fallback repository does not contain the layer, report the failure.
 
-`--all`, `search`, `available` and `update` aggregate entries from every route
-in order. A route whose index cannot be fetched is reported and skipped so one
-unavailable repository does not hide the rest.
+`--prebuilt` requires a catalog name and a published artifact for the host
+target and fails instead of compiling from source. Prebuilt installation is
+fail-closed: invalid artifact metadata and SHA-256 mismatches are errors, not
+silent source fallbacks. `install --all`, `search`, `available` and `update`
+aggregate entries from every route in order. A route whose index cannot be
+fetched is reported and skipped so one unavailable repository does not hide the
+rest. `layer update` and `install --all` follow the same prebuilt/source policy;
+`--source` forces source builds.
 
 ## Fallbacks and errors
 
@@ -208,16 +272,22 @@ unavailable repository does not hide the rest.
 | Name not found in any route | Try the default `dev` repository |
 | Duplicate names across routes | Validation error in this catalog |
 | `--offline` | Network catalog resolution is rejected before install |
+| `--prebuilt` with no artifact | Error; no source fallback |
+| Invalid artifact metadata or SHA-256 mismatch | Error; fail-closed |
+| `--source` | Skip prebuilt artifacts and build from source |
+| `--repo` with `--all` | Usage error |
 
 ## Naming rules
 
 - Layer command names are global.
-- Lowercase kebab-case: `dev`, `security`, `sysops`.
+- Lowercase kebab-case: `dev`, `security`, `git`, `net`, `wasm`, `sysops`.
 - The installed name is `xfetch-layer-<name>`.
 - Avoid built-in xfetch commands:
   `plugin`, `extension`, `command`, `layer`, `run`, `theme`, `logo`, `effects`,
-  `addon`, `wasm`, `update`, `doctor`, `modules`, `config`, `completions`,
+  `addon`, `update`, `doctor`, `modules`, `config`, `completions`,
   `man`, `schema`, `paths`, `env`, `build-info`, `self-uninstall`.
+  The core also exposes `install <name>` as an alias of `layer install`, and
+  `wasm` is now an official layer rather than a reserved core subcommand.
 - A name must be unique across all routes.
 
 ## Adding a layer repository
@@ -230,7 +300,7 @@ unavailable repository does not hide the rest.
 ```json
 {
   "category": "sysops",
-  "priority": 20,
+  "priority": 50,
   "description": "Operations toolkit",
   "repo": "https://github.com/xfetch-layers/sysops.git",
   "index": "https://raw.githubusercontent.com/xfetch-layers/sysops/main/index.json"
@@ -280,7 +350,8 @@ bash scripts/ci.sh
 
 ## Versioning
 
-- `catalog_version` tracks this routing repository's release train.
+- `catalog_version` tracks structural changes to this routing repository
+  (schema, layout or routing mechanics); adding a layer route does not bump it.
 - Layer index `catalog_version` tracks that layer repository.
 - Layer `version` is the layer package semver.
 - `min_xfetch_version` is the minimum compatible core.
@@ -319,12 +390,15 @@ The core treats non-URL sources as local paths for testing.
 
 | Repository | Responsibility |
 | --- | --- |
-| `xfetch-cli/xfetch` | Core: reads this catalog, resolves routes, installs |
+| `xfetch-cli/xfetch` | Core: reads this catalog, resolves routes, installs, prebuilt policy |
 | `xfetch-cli/api` | Layer protocol, WIT and SDK |
-| `xfetch-layers/docs` | User and author documentation |
+| `xfetch-layers/docs` | User and author documentation (authoring copy) |
 | `xfetch-layers/catalog` | This routing catalog |
 | `xfetch-layers/dev` | First layer repository: `dev` bundle |
 | `xfetch-layers/security` | Security layer repository |
+| `xfetch-layers/git` | Git repository inspection layer repository |
+| `xfetch-layers/net` | Local network monitoring layer repository |
+| `xfetch-layers/wasm` | WebAssembly guest runtime and tooling layer repository |
 | `xfetch-layers/.github` | Org profile and community files |
 
 ## Future work

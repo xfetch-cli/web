@@ -11,7 +11,7 @@ export default function FeaturesSection() {
           id="features-title"
           eyebrow="Capabilities"
           title="Features"
-          lead="From OS detection to animated ASCII art — xfetch packs a punch in a single binary."
+          lead="From 49 module keys to animated ASCII art — xfetch packs a punch in a single binary."
         />
 
         <div className="xf-features">
@@ -35,11 +35,11 @@ export default function FeaturesSection() {
               {index === 0 ? (
                 <ul className="xf-feature-stats" role="list" aria-label="xfetch at a glance">
                   <li>
-                    <strong>18</strong>
-                    <span>modules</span>
+                    <strong>49</strong>
+                    <span>module keys</span>
                   </li>
                   <li>
-                    <strong>9</strong>
+                    <strong>16</strong>
                     <span>layouts</span>
                   </li>
                   <li>

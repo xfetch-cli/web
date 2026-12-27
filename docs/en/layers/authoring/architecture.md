@@ -16,7 +16,7 @@ main.rs
         -> layers::run_layer_command(name, args)
            -> build LayerRequest
            -> native: spawn process with argv + JSON stdin
-           -> wasm: wasm::run_request(..., GuestKind::Layer)
+           -> wasm: delegate to the installed runtime layer (xfetch-runtime/1)
            -> parse LayerResponse
         -> print stdout / stderr
         -> propagate exit_code
@@ -74,6 +74,10 @@ Requests carry `version: 1` and `kind: "layer"`. Responses do not repeat
 `version` or `kind`; they are bare `LayerResponse` objects.
 
 The WIT package stays at `xfetch:runtime@0.1.0` and includes a `layer` world.
+The wire protocol and operations are unchanged by installation policy: prebuilt
+native artifacts, `--prebuilt`/`--source`, SHA-256 verification and the
+`xfetch-runtime/1` provider delegation are core/layer implementation details, not
+new layer operations.
 
 ## LayerRequest
 
@@ -450,6 +454,22 @@ Built for `wasm32-wasip1`, the guest reads the JSON request from WASI stdin and
 writes the JSON response to stdout. It may import `xfetch.host_call` through
 `xfetch-guest-api` for HTTP, exec, log and version operations. Capabilities are
 deny-by-default from `xfetch-layer.json`.
+
+## Runtime provider and install policy
+
+Wasm execution is not linked into the core. An installed runtime layer (the
+official `wasm` layer, registered through `guest_runtime` in its
+`xfetch-layer.json`) handles guest detection, description, execution and install
+operations through the private `xfetch-runtime/1` JSON protocol. Without a
+runtime layer the core rejects guest artifacts with an install hint.
+
+Native prebuilt artifacts are an install/update policy, not part of the layer
+protocol. Catalog installs and updates read `xfetch-artifacts.json` from the
+repository root (or catalog `path`) at the entry `ref`, pick the host target,
+download the raw release binary, verify its SHA-256 before writing, and copy the
+repository `xfetch-layer.json` as sidecar when present. `--prebuilt` requires a
+published artifact and fails closed; `--source` skips prebuilt resolution; both
+`layer update` and `install --all` follow the same policy.
 
 ## SDK surface
 

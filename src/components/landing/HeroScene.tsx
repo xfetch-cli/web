@@ -267,7 +267,7 @@ function drawScreen(
   ctx.textAlign = "right";
   ctx.font = `500 15px ${MONO}`;
   ctx.fillStyle = "rgba(152,162,184,0.6)";
-  ctx.fillText("v1.0.7", wx + ww - 24, wy + 31);
+  ctx.fillText("v1.0.8", wx + ww - 24, wy + 31);
   ctx.textAlign = "left";
 
   // Window terminal content
@@ -386,18 +386,30 @@ function makeShadowTexture() {
 
 function FitCamera() {
   const aspectRef = useRef(0);
+  const widthRef = useRef(0);
 
   useFrame((state) => {
     const camera = state.camera;
     if (!(camera instanceof THREE.PerspectiveCamera)) return;
     const aspect = state.size.width / Math.max(state.size.height, 1);
-    if (Math.abs(aspect - aspectRef.current) < 0.005) return;
+    const width = state.size.width;
+    if (
+      Math.abs(aspect - aspectRef.current) < 0.005 &&
+      Math.abs(width - widthRef.current) < 1
+    ) {
+      return;
+    }
     aspectRef.current = aspect;
+    widthRef.current = width;
 
+    const phone = width <= 480;
     const portrait = aspect < 1.3;
     const medium = aspect < 1.85;
 
-    if (portrait) {
+    if (phone) {
+      camera.position.set(0.2, 5.2, 16.2);
+      camera.fov = 43;
+    } else if (portrait) {
       camera.position.set(0.2, 5.0, 13.0);
       camera.fov = 42;
     } else if (medium) {

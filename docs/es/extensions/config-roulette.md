@@ -62,3 +62,7 @@ Cada ruta apunta a un archivo de configuración completo de xfetch. El campo `_n
 - Probar todas sus configuraciones automáticamente sin ejecutarlas manualmente
 - Temas diarios — mismo aspecto todo el día, nuevo aspecto mañana
 - Rotar a través de 300+ configuraciones de la suite de pruebas
+
+## TUI / recursos de admin
+
+xfetch expone la edición de rutas a través de la API admin de extensiones: `describe` devuelve la lista de rutas como recursos editables (`id`, `name`, `path`), y `apply` puede seleccionar una ruta concreta por id de recurso. En `xfetch --tui`, abre **Extensions → config-roulette → Enter** para listar cada ruta; abrir una edita ese JSONC en un contexto aislado y `Esc` vuelve sin modificar la configuración principal. Al guardar solo se escribe la ruta seleccionada. El comportamiento random/daily no cambia cuando no se pasa un id de recurso.

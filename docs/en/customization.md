@@ -4,7 +4,7 @@ xfetch offers extensive visual customization through logos, icons, colors, and a
 
 ## Logos
 
-xfetch supports three types of logos: ASCII art, image files, and the built-in default.
+xfetch supports three types of logos: the built-in default ASCII logo, custom ASCII art files, and raster image files (PNG/JPEG). Logos are configured locally with `logo_path` or `ascii`, or fetched from the online ASCII logo catalog.
 
 ### Default ASCII Logo
 
@@ -48,13 +48,32 @@ ASCII logo files are plain text files. ANSI escape codes can be used for colorin
 \x1b[0m
 ```
 
-Sample logos are included in the xfetch installation at `~/.config/xfetch/logos/`:
+Local logo files can live anywhere; reference them with `logo_path` or `ascii` (`~` expands to the home directory). `xfetch --gen-config` also caches downloaded catalog art under `<config_dir>/xfetch/logos/<id>.txt` (for example `~/.config/xfetch/logos/arch.txt`) and references it with `ascii`.
 
-| File | Description |
-|------|-------------|
-| `arch.txt` | Blue ASCII Arch Linux logo (7 lines) |
-| `x_logo.txt` | Cyan-to-green gradient "X" shape (9 lines) |
-| `minimal.txt` | A simple `[ xfetch ]` label (1 line) |
+### Logo Catalog
+
+The [logos catalog](https://github.com/xfetch-cli/logos) provides ASCII logos for Linux distributions, macOS versions and Windows versions, indexed in `logos.json` with ids, aliases, families, colors and ANSI codes. `xfetch --gen-config` resolves the detected OS automatically (exact `ID` → `ID_LIKE` → generic category logo); override it with `--logo <id>`:
+
+```bash
+xfetch --gen-config --logo arch
+xfetch --gen-config --logo windows-11
+```
+
+Browse and preview the catalog from the CLI:
+
+```bash
+xfetch logo list
+xfetch logo list linux
+xfetch logo list --json
+xfetch logo preview arch
+xfetch logo preview arch --json
+```
+
+Catalog access uses HTTPS and is blocked by `--offline`; once downloaded, art is cached locally. Override the catalog base URL for forks or mirrors with `XFETCH_LOGOS_URL`:
+
+```bash
+XFETCH_LOGOS_URL=https://raw.githubusercontent.com/<user>/logos/main xfetch --gen-config --logo arch
+```
 
 #### ASCII Logo Options
 
@@ -74,21 +93,13 @@ Sample logos are included in the xfetch installation at `~/.config/xfetch/logos/
 
 ### Image Logos
 
-xfetch can render PNG, JPG, and SVG images as logos using the `viuer` library. This requires terminal support for image display (iTerm2, Kitty, or Sixel-compatible terminals):
+xfetch displays PNG and JPEG logos through the native Kitty graphics protocol, and falls back to half-block rendering in terminals without graphics support (including tmux, zellij and screen). SVG and Sixel are not supported.
 
 ```jsonc
 {
     "logo_path": "~/.config/xfetch/logos/my-logo.png"
 }
 ```
-
-Image rendering uses the terminal's native image protocol:
-
-- **iTerm2:** inline image protocol
-- **Kitty:** Kitty's native image protocol (high resolution)
-- **Sixel:** Sixel graphics (compatible terminals like xterm, mlterm)
-
-If the terminal does not support image display, xfetch falls back to ASCII.
 
 #### Image Sizing and Positioning
 
@@ -116,13 +127,13 @@ The auto-width calculation scales with your terminal: wider terminals get propor
 | Field | Default | Description |
 |-------|---------|-------------|
 | `logo_color` | none | Color for ASCII logos (name, hex, or RGB) |
-| `logo_colors` | Auto | Per-row colors for ASCII logos (array; row `i` uses `logo_colors[i % len]`) |
+| `logo_colors` | Auto | Per-row colors for ASCII logos (array; row `i` uses `logo_colors[i % len]`, taking precedence over `logo_color`) |
 | `logo_padding` | 0 | Padding around the logo |
 | `logo_type` | Auto | Logo type: `auto`, `ascii`, or `image` |
 
 #### Kitty Terminal Image Rendering
 
-In Kitty terminals, xfetch supports two rendering modes controlled by `logo_kitty`:
+In Kitty terminals, xfetch supports two rendering modes controlled by `logo_kitty`; outside Kitty, raster logos use the half-block renderer:
 
 ```jsonc
 {
@@ -178,7 +189,7 @@ ASCII logos can be animated using the `animate-logo` plugin. Animation styles tr
 
 ### Frame-Based Animation
 
-The `frame` style cycles through pre-defined ASCII frame sets. Frame sets are loaded from a file specified in `frames_path`:
+The `frame` style cycles through pre-defined ASCII frame sets. Frame sets are loaded from `frames_path`, which can be a single file with frames separated by a line containing `===` or an array of files (one per frame):
 
 ```jsonc
 {
@@ -193,7 +204,7 @@ The `frame` style cycles through pre-defined ASCII frame sets. Frame sets are lo
 }
 ```
 
-The frames file format uses `===` as a separator between frame sets:
+The single-file format uses `===` on its own line as a separator between frame sets:
 
 ```
 frame 1 line 1
@@ -209,6 +220,10 @@ frame 2 line 2
 frame 3 line 1
 frame 3 line 2
 ```
+
+## Pac-Man Layout Accents
+
+The `pacman` layout supports `header_icons` for the top border and `footer_text` for the bottom border; both can be set in the config or supplied by a theme. See [Configuration](configuration.md) for the full field list.
 
 ## Icons
 
@@ -291,6 +306,8 @@ Module colors are configured in the `colors` object:
 | `Cyan` | 36 | Standard cyan |
 | `White` | 37 | Standard white |
 | `Grey` / `Gray` | 90 | Bright black |
+
+Dark variants (`DarkGrey`, `DarkRed`, `DarkGreen`, `DarkYellow`, `DarkBlue`, `DarkMagenta`, `DarkCyan`) are also accepted. Color values may also be 256-color indexes (for example `"196"`) or hex RGB (for example `"#FF8800"`).
 
 ### Color Modes
 

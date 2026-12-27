@@ -27,7 +27,7 @@
 ## Fase 2 · Personalización Visual y Diseños
 
 - [x] Soporte de arte ASCII personalizado desde archivos
-- [x] Soporte de logotipos SVG/Imagen via viuer
+- [x] Soporte de logotipos de imagen (PNG/JPEG)
 - [x] Códigos de color ANSI en logotipos ASCII
 - [x] Personalización de iconos por módulo (Nerd Fonts)
 - [x] Personalización de colores por módulo
@@ -45,7 +45,7 @@
 - [x] Script de instalación rápida para Linux/macOS
 - [x] Script de instalación PowerShell para Windows
 - [x] 20+ configuraciones de ejemplo
-- [x] Logotipos de muestra (texto y SVG)
+- [x] Logotipos de muestra (texto)
 - [x] Scripts de desinstalación
 - [x] Documentación de diseños
 
@@ -100,6 +100,8 @@
 - [x] Lanzamientos binarios para Linux x86_64
 - [x] Lanzamientos binarios para macOS (Intel & ARM)
 - [x] Lanzamientos binarios para Windows
+- [x] Publicar paquetes de Windows en winget
+- [x] Añadir autoactualización en Windows para installs de winget, cargo y prebuilt
 - [x] Paquete AUR para Arch Linux
 - [x] Homebrew tap para macOS
 - [x] Registro PyPI o cargo para distribución
@@ -125,6 +127,7 @@
 - [x] Configurar formateador de código (rustfmt)
 - [x] Implementar pruebas específicas por plataforma
 - [x] Añadir suite de pruebas multiplataforma
+- [x] Ejecutar pruebas del updater en CI de Windows
 - [x] Configurar informe de cobertura de código
 
 ## Fase 12 · Funciones Avanzadas
@@ -142,12 +145,12 @@
 ## Fase 13 · Documentación y Marketing
 
 - [x] Crear manual de usuario completo
-- [ ] Crear tutoriales en video
+- [/] Crear tutoriales en video
 - [x] Configurar sitio web del proyecto con showcase
 - [x] Crear documentación para desarrolladores
-- [ ] Publicar artículos de blog sobre funciones
+- [/] Publicar artículos de blog sobre funciones
 - [/] Crear guía comparativa con herramientas similares
-- [ ] Configurar canal comunitario Discord/Slack
+- [/] Configurar canal comunitario Discord/Slack
 - [x] Crear programa de contribución
 
 ## Fase 14 · CLI, Automatización y Ciclo de Addons

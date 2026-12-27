@@ -122,6 +122,63 @@ When no modules are specified, xfetch uses:
 ["os", "kernel", "uptime", "packages", "wm", "shell", "disk", "cpu", "gpu", "memory", "battery"]
 ```
 
+### Available Modules
+
+Run `xfetch --list-modules` for the authoritative registry. Modules with a colon (`cpu:*`, `disk:*`, `packages:*`, `interfaces:link`, `local_ip:v6`, `memory:hardware`) are opt-in submodules: their probes run only when the key is present in `modules`, and they return `N/A` when the platform or hardware cannot provide data. Extended probes bound multi-entry output, sanitize display text and omit serial numbers.
+
+| Key | Description | Platforms |
+|-----|-------------|-----------|
+| `os` | Operating System name and architecture | all |
+| `kernel` | Kernel version | all |
+| `hostname` / `host` | Hostname of the machine | all |
+| `user` | Current username | all |
+| `shell` | Current shell (bash, zsh, powershell, etc.) | all |
+| `terminal` | Current terminal emulator | all |
+| `wm` | Window Manager / Desktop Environment | all |
+| `cpu` | CPU model and frequency | all |
+| `cpu:temp` | CPU temperature (hwmon/thermal) | Linux |
+| `cpu:power` | CPU package power (RAPL/hwmon) | Linux |
+| `cpu:vendor` | CPU vendor and family/model/stepping | Linux, macOS, Windows |
+| `cpu:microcode` | CPU microcode revision | Linux, macOS, Windows |
+| `cpu:topology` | CPU sockets, physical cores and threads | Linux, Windows |
+| `cpu:caches` | CPU cache levels and sizes | Linux, Windows |
+| `virtualization` | Hypervisor and container detection | Linux, macOS, Windows |
+| `cgroup` | Current cgroup version, memory/CPU/PID/IO limits and PSI | Linux |
+| `gpu` | GPU model | all |
+| `memory` | RAM usage | all |
+| `swap` | Swap memory usage | all |
+| `disk` | Disk usage (first disk) | all |
+| `disk:health` | SMART health of the first disk | Linux, Windows |
+| `disk:io` | I/O counters of the first disk | Linux, Windows |
+| `disk:inodes` | Inode usage of the first disk | Linux |
+| `disk:partitions` | Mounted partitions with size, filesystem and mount options | Linux, Windows |
+| `disk:devices` | Physical storage devices, model, size and HDD/SSD | Linux, Windows |
+| `power_supplies` | Batteries, UPS, mains, USB and wireless supplies | Linux, macOS, Windows |
+| `sensors` | Hardware sensors with units and alarms | Linux, macOS |
+| `firmware` | BIOS, board and chassis inventory | Linux, Windows |
+| `memory:hardware` | SMBIOS memory modules and populated/empty slots | Linux, Windows |
+| `pci` | PCI devices with driver, PCIe link, NUMA and IOMMU details | Linux, Windows |
+| `displays` | Connected display inventory and physical size | Linux, Windows |
+| `battery` | Battery percentage and status | all |
+| `local_ip` | Local IPv4 address | all |
+| `local_ip:v6` | Local IPv6 address | all |
+| `public_ip` | Public IP address (requires network access) | all |
+| `interfaces` | Network interfaces | all |
+| `interfaces:link` | Link state, speed, duplex, carrier and drop/error counters | Linux, macOS, Windows |
+| `neighbors` | ARP/NDP neighbour table | Linux, macOS, Windows |
+| `dns` | Configured DNS servers | Linux, Windows |
+| `wifi` | Wireless SSID, signal and frequency | Linux, Windows |
+| `uptime` | System uptime | all |
+| `packages` | Total package count across detected managers | all |
+| `packages:<manager>` | Package count for one manager (e.g. `packages:pacman`) | per manager |
+| `datetime` | Current date and time | all |
+| `palette` | Color palette | all |
+| `header` | `user@hostname` line | all |
+| `sep` | Separator line | all |
+| `plugin:<name>` | Module provided by an installed plugin | plugin |
+
+`--share` always hides `user`, `hostname`/`host`, `header`, `local_ip`, `local_ip:v6`, `public_ip`, `interfaces` (including `interfaces:link`), `neighbors`, `dns`, `wifi`, `palette` and plugin output by default.
+
 ### Module Groups
 
 Modules can be organized into titled groups for the `section` and `tree` layouts:
@@ -226,7 +283,7 @@ Colors map module names to ANSI color names:
 | `White` | 37 |
 | `Grey` or `Gray` | 90 |
 
-Color names are case-insensitive. 256-color indexes (`"196"`) and hex RGB (`"#FF0000"`) are also accepted.
+Color names are case-insensitive. The full name set also includes `DarkGrey`/`DarkGray`, `DarkRed`, `DarkGreen`, `DarkYellow`, `DarkBlue`, `DarkMagenta` and `DarkCyan`. 256-color indexes (`"196"`) and hex RGB (`"#FF0000"`) are also accepted.
 
 ### Palette Styles
 
@@ -263,7 +320,7 @@ The `logo_animation` field enables ASCII logo animation via a plugin:
 | `duration_ms` | `number` | Total animation duration in milliseconds (ignored in daemon mode) |
 | `loop` | `boolean` | Whether to loop the animation (ignored in daemon mode) |
 | `style` | `string` | Animation style: `"sweep"`, `"wave"`, `"rainbow"`, `"sparkle"`, `"breathing"`, `"frame"`, `"none"` |
-| `frames_path` | `string` | Path to pre-built frame sets (for `"frame"` style). Multiple frame sets separated by `\n===\n` |
+| `frames_path` | `string` or `array` | Frame source for the `"frame"` style: a single file with frames separated by a line containing `===`, or an array of files (one per frame) |
 | `timeout_secs` | `number` | Optional timeout for the animation plugin in seconds |
 
 ### Plugin Integration
@@ -356,11 +413,15 @@ layer makes its top-level commands available; hooks only run when listed here.
 | `layer` | `string` | Installed layer name (`xfetch-layer-<name>`). |
 | `hooks` | `array` | `pre_fetch` (replace the resolved config) and/or `post_render` (replace rendered lines). |
 | `args` | `object` or `null` | Free-form arguments passed to the layer. |
-| `timeout_secs` | `number` or `null` | Safety net for native layers; `0` disables the core-side cap. Wasm layers keep their manifest limit. |
+| `timeout_secs` | `number` or `null` | Safety net for native layers (default 30); `0` disables the core-side cap. Wasm layers keep their manifest limit. |
 
 Hooks run in config order; a failing or invalid hook is reported and skipped.
 `pre_fetch` and `post_render` never run for `--share`, the TUI preview or
-`xfetch run --render`. See [Layers](layers) for the protocol.
+`xfetch run --render`. Installing a layer is enough to use its commands; layer
+installs and updates prefer verified prebuilt native artifacts
+(`xfetch-artifacts.json` with root path support, raw release binaries, SHA-256)
+and accept `--prebuilt` to require an artifact or `--source` to build from
+source (see [CLI Reference](cli.md)). See [Layers](layers.md) for the protocol.
 
 ## Config File Locations by Platform
 

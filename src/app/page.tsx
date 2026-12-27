@@ -1,4 +1,5 @@
 import Footer from "@/components/Footer";
+import BenchmarksSection from "@/components/landing/BenchmarksSection";
 import ConfigBuilder from "@/components/landing/ConfigBuilder";
 import DemoGallery from "@/components/landing/DemoGallery";
 import FeaturesSection from "@/components/landing/FeaturesSection";
@@ -23,6 +24,7 @@ export default function Home() {
       <main>
         <Hero />
         <InstallSection />
+        <BenchmarksSection />
         <DemoGallery />
         <FeaturesSection />
         <TerminalDemo />

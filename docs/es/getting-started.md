@@ -6,6 +6,8 @@ xfetch es una herramienta de obtención de información del sistema multiplatafo
 
 > La cobertura completa por plataforma, verificación de firmas y comandos de gestores están en [Instalación](installation.md).
 
+Las builds desde fuente requieren **Rust/Cargo 1.98+** (edición 2024); el instalador puede instalarlo con rustup en el espacio del usuario. Las dependencias se resuelven desde crates.io: `sinf` 0.1.3 y los cuatro crates `xfetch-*-api` 0.3.3, así que no hace falta un checkout hermano de la API.
+
 ### Linux y macOS
 
 ```bash
@@ -65,6 +67,8 @@ cargo build --release
 cp target/release/xfetch ~/.local/bin/
 ```
 
+Requiere Rust 1.98+. `sinf` 0.1.3 y los crates `xfetch-*-api` 0.3.3 se descargan desde crates.io; no hace falta un checkout hermano de `api`.
+
 ### Arch Linux (AUR)
 
 xfetch está empaquetado en AUR como `xfetch-core-bin` (binario precompilado) y `xfetch-git` (compila desde el código fuente). Con un ayudante AUR como `yay`:
@@ -80,6 +84,15 @@ Sin un ayudante AUR:
 git clone https://aur.archlinux.org/xfetch-core-bin.git
 cd xfetch-core-bin
 makepkg -si
+```
+
+### X Linux (xpm-aur)
+
+En X Linux (`ID=x`, `ID_LIKE=arch`) usa `xpm-aur`; el instalador usa `xpm` para las dependencias de compilación y el paquete de Rust, sin caer a pacman:
+
+```bash
+xpm-aur -S xfetch-core-bin   # binario precompilado
+xpm-aur -S xfetch-git        # compilar desde el código fuente
 ```
 
 ### Gestores de Paquetes
@@ -159,17 +172,32 @@ La referencia completa está en [Referencia de la CLI](cli.md). Esta sección li
 
 ```
 xfetch layer install <nombre>     Instala una capa (catálogo, ruta o URL)
+xfetch layer install --prebuilt   Exige un artefacto nativo prebuilt
+xfetch layer install --source     Compila desde fuente aunque exista artefacto
+xfetch install <nombre>           Alias de xfetch layer install (ej. wasm)
 xfetch layer list                 Lista capas instaladas
 xfetch layer search <consulta>    Busca en el catálogo enrutado de capas
 xfetch layer info <nombre>        Muestra metadatos y hooks
+xfetch layer update --all         Actualiza capas instaladas (política prebuilt)
 xfetch layer remove <nombre>      Elimina una capa instalada
 xfetch <nombre> [args...]         Ejecuta la capa instalada directamente
 ```
 
-Un nombre simple se resuelve con `xfetch-layers/catalog` (`dev` primero). Ver
-[Capas](layers.md) para hooks del fetch y el protocolo.
+Un nombre simple se resuelve con `xfetch-layers/catalog` (`dev` primero). Las
+instalaciones y updates de capas prefieren artefactos nativos prebuilt
+verificados de `xfetch-artifacts.json` (ruta raíz soportada), binarios raw del
+release y SHA-256; `--prebuilt` exige un artefacto y `--source` compila desde
+fuente. Ver [Capas](layers.md) para hooks del fetch y el protocolo.
 
-### Subcomandos de Plugins
+El runtime WebAssembly es una capa opcional que se instala bajo demanda:
+
+```bash
+xfetch install wasm              # o: xfetch layer install wasm
+```
+
+Sin la capa, los addons wasm muestran un aviso de instalación; los addons
+nativos no la necesitan.
+
 ### Subcomandos de Plugins
 
 ```
@@ -304,13 +332,15 @@ xfetch update           # instala la última versión
 xfetch update --yes     # omite la confirmación
 ```
 
-El comando detecta primero como se instalo el binario:
+El comando detecta primero cómo se instaló el binario:
 
-- Instalaciones prebuilt (`install-prebuilt.sh`, normalmente `~/.local/bin`): descarga el asset del release, lo verifica con `SHA256SUMS`, lo extrae y lo mueve sobre el ejecutable actual de forma atomica. Un unico `xfetch.bak` guarda el binario anterior.
+- Instalaciones prebuilt (`install-prebuilt.sh` en Unix, `install-prebuilt.ps1` en Windows): descarga el asset del release, lo verifica con `SHA256SUMS` (y cosign cuando existe; `XFETCH_REQUIRE_SIGNATURE=1` falla si falta cosign o el bundle), lo extrae y lo mueve sobre el ejecutable actual. Unix usa rename atómico; Windows usa un helper self-replace. Un único `xfetch.bak` (`xfetch.exe.bak` en Windows) guarda el binario anterior.
 - Binarios de `cargo install`: se actualizan con `cargo install xfetch-cli --force --locked`.
-- Instalaciones por gestor de paquetes y builds locales: nunca se sustituyen; el comando imprime el comando adecuado.
+- Builds desde fuente (`install.ps1` o `cargo install --path`): se recompilan desde el checkout si aún existe; si no, se imprime el comando de recompilación. Nunca se reemplazan con el release de crates.io.
+- Instalaciones `winget` (Windows): se delegan a `winget upgrade --id Xfetch-cli.Xfetch --exact`.
+- Instalaciones por gestor de paquetes y copias manuales: nunca se sustituyen; el comando imprime el comando adecuado o la URL del release.
 
-`xfetch update --prebuilt --bin-dir <dir>` fuerza la actualizacion in-place de `<dir>/xfetch` (solo Unix). En Windows la ruta prebuilt aun no esta disponible; usa `cargo install xfetch-cli --force`.
+`xfetch update --prebuilt --bin-dir <dir>` fuerza la actualización in-place de `<dir>/xfetch` (o `xfetch.exe` en Windows). Se niega a tocar binarios de cargo o winget y es la salida para un binario descargado manualmente.
 
 ## Desinstalación
 

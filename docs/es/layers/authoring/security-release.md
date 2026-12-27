@@ -150,12 +150,15 @@ cargo check --no-default-features
 4. Ejecuta el gate local.
 5. Compila artefactos wasm.
 6. Etiqueta el release de capa.
-7. Publica assets:
-   - archivos nativos por target, si se distribuyen binarios;
+7. Publicá assets:
+   - binarios nativos prebuilt por target
+     (`xfetch-layer-<name>-<target-triple>`) y el sidecar `xfetch-artifacts.json`
+     con URLs y digests SHA-256;
    - artefactos wasm;
    - `SHA256SUMS`;
-   - firmas opcionales.
-8. Actualiza el catálogo de enrutamiento si hace falta una capa o entrada nueva.
+   - firmas/atestaciones opcionales.
+8. Actualizá el catálogo de enrutamiento solo al añadir una ruta de capa nueva;
+   añadir una feature o comando publica la misma capa.
 
 ### Versionado
 
@@ -166,10 +169,60 @@ cargo check --no-default-features
 - No cambies el protocolo ni la versión WIT sin un release deliberado del
   contrato en `xfetch-cli/api`.
 
+### Artefactos nativos prebuilt y updates fail-closed
+
+Las capas nativas pueden publicar binarios prebuilt para que las instalaciones y
+actualizaciones de catálogo no necesiten toolchain Rust. Commiteá
+`xfetch-artifacts.json` en la raíz del repositorio (o en el `path` de la entrada
+de catálogo; la raíz es el layout estándar y soportado):
+
+```json
+{
+  "schema_version": 1,
+  "kind": "layer",
+  "artifacts": {
+    "x86_64-unknown-linux-gnu": {
+      "url": "https://github.com/xfetch-layers/demo/releases/download/v0.1.0/xfetch-layer-demo-x86_64-unknown-linux-gnu",
+      "sha256": "<digest-hex-64>"
+    }
+  }
+}
+```
+
+- Publicá binarios crudos de release llamados
+  `xfetch-layer-<name>-<target-triple>` para cada target soportado; `dev` y
+  `wasm` cubren `aarch64-apple-darwin`, `aarch64-unknown-linux-gnu`,
+  `x86_64-apple-darwin`, `x86_64-pc-windows-msvc` y
+  `x86_64-unknown-linux-gnu`.
+- Calculá el SHA-256 de los bytes publicados exactos y escribilo en el sidecar
+  solo después de verificar los assets del release. Usá URLs HTTPS (HTTP
+  loopback solo se permite para desarrollo local).
+- Las instalaciones de catálogo y `xfetch layer update` prefieren un artefacto
+  prebuilt verificado para el target del host; el `xfetch-layer.json` del repo se
+  descarga como sidecar instalado. Verificá los assets publicados contra el
+  sidecar en CI (`native-artifacts.sh verify` o equivalente) antes de commitearlo.
+- `--prebuilt` exige un nombre de catálogo y un artefacto publicado, y falla en
+  vez de compilar desde source. `--source` fuerza build desde source. La misma
+  política aplica a `layer update` e `install --all`.
+- El manejo prebuilt es fail-closed: metadatos inválidos o inseguros,
+  `schema_version` no soportado, valores SHA-256 inválidos y mismatches de digest
+  son errores. `update` mantiene la versión instalada y sale con código distinto
+  de cero en vez de recompilar silenciosamente desde una revisión source no
+  fijada.
+- Para capas wasm, las descargas de guests/artefactos también exigen digest
+  SHA-256; la capa de runtime verifica bytes antes de escribir, limita descargas
+  a 64 MiB y valida la cabecera wasm. Los comandos `build` del manifiesto corren
+  confiables en el host y piden confirmación (o `XFETCH_ALLOW_BUILD=1` en modo
+  no interactivo).
+- Las capas `git` pueden subir archivos de workflow en vez de un sidecar; si no
+  existe `xfetch-artifacts.json`, las instalaciones de catálogo compilan desde
+  source y los archivos de release se verifican/instalan manualmente con chequeos
+  de procedencia.
+
 ### Integridad de artefactos
 
-- Publica checksums de cada artefacto.
-- Firma los checksums de release cuando el proyecto lo soporte.
+- Publicá checksums de cada artefacto.
+- Firmá checksums de release/atestá archivos cuando el proyecto lo soporte.
 - Mantén `sha256` en el manifest para integridad; usa `--sha256` del usuario
   para procedencia.
 - Un artefacto wasm versionado en el repo nunca debe caer silenciosamente a una
@@ -199,8 +252,8 @@ Cuando cambie el comportamiento, actualiza ambos.
 - [ ] instalación local y `xfetch <name>`
 - [ ] test de hooks si la capa usa hooks
 - [ ] `--check` del catálogo
-- [ ] checksums
-- [ ] firmas cuando aplique
+- [ ] checksums y `xfetch-artifacts.json` verificado contra los assets publicados (si hay prebuilt)
+- [ ] firmas/atestaciones cuando aplique
 - [ ] changelog
 - [ ] documentación
-- [ ] actualización del catálogo de enrutamiento
+- [ ] actualización del catálogo de enrutamiento (solo para una ruta de capa nueva)

@@ -36,12 +36,15 @@ XFETCH_LAYER_DEV_DIR=/path/to/layers xfetch <name>
 Built-ins win:
 
 ```text
-plugin, extension, command, layer, run, theme, logo, effects, addon, wasm,
+plugin, extension, command, layer, run, theme, logo, effects, addon, install,
 update, doctor, modules, config, completions, man, schema, paths, env,
 build-info, self-uninstall
 ```
 
-Rename the layer. Do not use a built-in name.
+Rename the layer. Do not use a built-in name. `wasm` is no longer a built-in
+command: it is the official optional runtime layer invoked as a layer
+(`xfetch wasm ...`) once installed. `install <name>` is a built-in alias of
+`layer install`.
 
 ## `--flag` was not applied by xfetch
 
@@ -175,13 +178,64 @@ Do not grant `["*"]` unless necessary.
 - For a native command, raise `limits.timeout_ms` in the sidecar manifest.
 - `0` disables the native cap but should be used carefully.
 
+## Wasm addons or commands report a missing runtime layer
+
+The wasm runtime is no longer linked into the core; it ships as the official
+`wasm` layer. Install it with:
+
+```bash
+xfetch install wasm
+# or
+xfetch layer install wasm
+```
+
+Without it, `xfetch wasm ...` is unavailable and installing/running wasm
+plugins, effects, extensions, commands or layers fails with an install hint.
+`xfetch layer list` should show `wasm`; `xfetch wasm --help` should work after
+installation. The layer declares `guest_runtime` in its `xfetch-layer.json`;
+direct native-file installs need the adjacent manifest sidecar to preserve that
+metadata.
+
+## Prebuilt artifact install or update fails
+
+- **No `xfetch-artifacts.json` / no artifact for this platform**: the layer
+  repository has no prebuilt binary for the host target. Install without
+  `--prebuilt` to build from source, use `--source`, or rely on the normal
+  fallback. `net` currently has an empty `artifacts` map (beta), while
+  `git`/`security` have no sidecar.
+- **`--prebuilt` refuses to fall back**: `--prebuilt` only applies to catalog
+  names and requires a published artifact for the host. It errors on local
+  paths, URLs, `--repo`, missing entries and unsupported platforms. Remove
+  `--prebuilt` (or use `--source`) to compile from source.
+- **SHA-256 mismatch or invalid metadata**: prebuilt install/update is
+  fail-closed. Verify the sidecar URL/digest matches the published bytes and
+  schema (`schema_version: 1`, `kind: "layer"`, `artifacts` object with 64-hex
+  digests). A mismatch is an error and never silently rebuilds; `update` keeps
+  the installed version and exits non-zero.
+- **Force source build**: pass `--source` to `xfetch layer install <name>` or
+  `xfetch layer update <name>` (and `layer update --all`) to ignore prebuilt
+  artifacts and compile from committed source. `--prebuilt` and `--source`
+  conflict.
+- **`--prebuilt` with `--repo`, a path or a URL**: not supported; remove
+  `--prebuilt` or use a plain catalog name.
+- **`--all` with `--repo`**: rejected as a usage error.
+- **Runtime layer sidecar missing after a raw binary install**: make sure the
+  release asset has its sibling manifest (`xfetch-layer.json` copied by the
+  installer as `xfetch-layer-<name>.json`) or reinstall from the catalog with a
+  repository `xfetch-layer.json`.
+
 ## `xfetch layer search` fails or finds nothing
 
-- The default source is the central `xfetch-layers/catalog` routing catalog.
-- `dev` is the first route; each route points to a layer repository `index.json`.
+- The default source is the central `xfetch-layers/catalog` routing catalog
+  (`catalog_version` `0.2.0`).
+- `dev` is the first route; the current order is `dev` (0), `security` (10),
+  `git` (20), `net` (30), `wasm` (40), and each route points to a layer
+  repository `index.json`.
 - If a layer repository index is missing or unavailable, that route is skipped with a
   warning.
-- If no route has the layer, search returns nothing.
+- If no route has the layer, search returns nothing. For official layers check
+  that the route exists and that its `index` URL points to the repo `main`
+  branch; a stale fork/local `XFETCH_LAYER_INDEX` can also hide newer routes.
 - Use a local routing catalog for testing:
 
 ```bash

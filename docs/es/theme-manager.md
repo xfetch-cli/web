@@ -113,7 +113,7 @@ Theme Manager -- 83 themes available
   dracula  xscriptor  section  (#dark #dracula #popular)
        Dark magenta, red, and cyan palette inspired by the Dracula color scheme.
 
-  nord  xscriptor  section  (#light #nord #arctic #minimal)
+  nord  xscriptor  section  (#dark #nord #arctic #minimal)
        Cool blue and arctic cyan palette based on the Nord color scheme.
 
   catppuccin-mocha  xscriptor  section  (#dark #catppuccin #mocha #pastel)
@@ -127,6 +127,8 @@ Theme Manager -- 83 themes available
 
   tree-compact  xscriptor  tree  (#tree #hierarchical #compact #nested)
        Hierarchical tree layout with a cool blue-green color scheme.
+
+  ...
 ```
 
 ### Salida de install
@@ -161,6 +163,7 @@ El registro es un archivo JSON que contiene metadatos de todos los temas disponi
 | `palette_style` | Estilo de visualizacion de paleta predeterminado |
 | `tags` | Palabras clave para busqueda |
 | `source` | URL para descargar el archivo JSONC del tema |
+| `screenshot` | URL opcional a una captura de vista previa |
 
 ## Registro personalizado
 

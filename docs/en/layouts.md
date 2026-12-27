@@ -320,3 +320,39 @@ Mirrors the classic layout: the info column stays on the left and the ASCII or i
     "logo_width": 24
 }
 ```
+
+## Module Grouping
+
+For `tree` and `section` layouts, you can define groups in the `modules` list:
+
+```jsonc
+"modules": [
+    // Simple module
+    "uptime",
+
+    // Group
+    {
+        "type": "group",
+        "title": "Group Title",
+        "modules": [
+            "os",
+            "kernel"
+            // You can nest groups too!
+        ]
+    }
+]
+```
+
+## Available Modules
+
+Run `xfetch --list-modules` for the authoritative registry. The extended keys are opt-in and may return `N/A` where the platform or hardware does not expose the data; multi-entry values are bounded, display text is sanitized and serial numbers are omitted.
+
+- `os`, `kernel`, `hostname`/`host`, `user`, `datetime`, `uptime`, `shell`, `terminal`, `wm`
+- `packages` and `packages:<manager>`
+- `cpu`, `cpu:temp`, `cpu:power`, `cpu:vendor`, `cpu:microcode`, `cpu:topology`, `cpu:caches`
+- `gpu`, `memory`, `swap`
+- `disk`, `disk:health`, `disk:io`, `disk:inodes`, `disk:partitions`, `disk:devices`
+- `power_supplies`, `sensors`, `firmware`, `memory:hardware`, `pci`, `displays`, `battery`
+- `virtualization`, `cgroup`
+- `local_ip`, `local_ip:v6`, `public_ip`, `interfaces`, `interfaces:link`, `neighbors`, `dns`, `wifi`
+- `palette`, `header`, `sep`, `plugin:<name>` and group entries

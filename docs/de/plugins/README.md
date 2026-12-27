@@ -26,7 +26,7 @@ xfetch bietet eine Reihe offizieller Plugins für zusätzliche Funktionalität.
 
 ## WebAssembly-Plugins
 
-Sandboxed Gaeste, nach WebAssembly kompiliert, jeweils mit Manifest fuer Faehigkeiten und Limits; siehe [WebAssembly-Gaeste](../wasm.md).
+Sandboxed Gaeste, nach WebAssembly kompiliert, jeweils mit Manifest fuer Faehigkeiten und Limits; siehe [WebAssembly-Gaeste](../wasm.md). WebAssembly-Unterstuetzung ist eine optionale Schicht: Installiere sie einmal mit `xfetch install wasm` (oder `xfetch layer install wasm`), bevor du diese Gaeste installierst oder ausfuehrst; ohne sie melden sie einen Installationshinweis. Native Plugins brauchen sie nicht.
 
 - [wasm-crypto](wasm-crypto) — Krypto-Spotpreise ueber die erlaubte Coinbase-API (Rust)
 - [wasm-ip-geo](wasm-ip-geo) — Oeffentliche IP, Standort, Netzwerk und Zeitzone (Python-Komponente)
@@ -42,6 +42,8 @@ xfetch plugin install animate-logo
 ```
 
 Standardmäßig bezieht `xfetch plugin install <name>` Plugins von `https://github.com/xfetch-cli/plugins.git`.
+
+Remote-Installationen verwenden standardmäßig veröffentlichte Prebuilt-Artefakte: Native Plugins veröffentlichen URLs und SHA-256-Digests pro Target in `xfetch-artifacts.json`, Wasm-Plugins pinnen `artifact_url` + `sha256` in ihrem Manifest. `--prebuilt` verlangt ein veröffentlichtes Artefakt, `--source` klont und baut aus dem Quellcode, und `--sha256 <64-hex-digest>` pinnt ein direktes oder entferntes Wasm-Artefakt aus einer unabhängigen Quelle. Der Katalog (`index.json`) lässt sich mit `XFETCH_PLUGIN_INDEX` überschreiben; `--offline` blockiert Katalog- und Remote-Installationen.
 
 Installierte Binärdateien liegen in `~/.config/xfetch/plugins/` (Linux/macOS) bzw. `%APPDATA%/xfetch/plugins/` (Windows).
 

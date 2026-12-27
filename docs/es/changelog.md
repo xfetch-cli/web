@@ -2,6 +2,56 @@
 
 
 
+## v1.0.8 · Módulos extendidos, capas prebuilt y sondas más rápidas · 2026-12-26
+
+- Módulos extendidos del core con sinf 0.1.3: `cpu:vendor`, `cpu:microcode`,
+  `cpu:topology`, `cpu:caches`, `virtualization`, `cgroup`, `disk:partitions`,
+  `disk:devices`, `interfaces:link`, `neighbors`, `power_supplies`, `sensors`,
+  `firmware`, `memory:hardware`, `pci` y `displays`. Las sondas son opt-in, los
+  valores multi-entrada están acotados, el texto de pantalla está saneado y los
+  números de serie se omiten; funcionan en renderizado, `--get`, plantillas,
+  `--json` (claves opcionales), políticas de daemon y la TUI. `--share` oculta
+  `neighbors` e `interfaces:link` por defecto.
+- Las instalaciones y updates de capas ahora prefieren artefactos nativos
+  prebuilt: `xfetch-artifacts.json` (ruta raíz soportada), binarios raw del
+  release, verificación SHA-256, `--prebuilt` para exigir un artefacto y
+  `--source` para compilar desde fuente. `layer update` e `install --all`
+  siguen la misma política.
+- Añadidos a la TUI: filtros de lista (`/`), paleta de comandos (`:`/`Ctrl-P`),
+  overlay de ayuda completo (`?`), confirmación de cambios sin guardar, edición
+  de hooks/args/timeout de capas, filas de módulo `plugin:<name>`, nuevos campos
+  de config (`header_icons`, `logo_kitty`, `logo_color(s)`, opciones de
+  daemon/live, `frames_path` de animación), editor con cursor, undo/redo y
+  pegado con bracketed paste, preview real del logo y mejoras de caché de
+  preview/logo.
+- Guías de benchmark para macOS, Windows y Linux con cargas frente a fastfetch,
+  latencia por sonda, todas las herramientas fetch, RSS y tablas de huella;
+  flujos reproducibles `scripts/bench-windows.ps1` y `scripts/bench-linux.sh`.
+- Rendimiento: sondas extendidas y escaneos de paquetes concurrentes en Linux,
+  snapshots selectivos de `sinf`, rutas de GPU/red/hardware en Linux, sondas
+  optimizadas en macOS (IOKit, listado rápido de discos, datetime en proceso) y
+  ruta nativa de fetch en Windows (cadena de ancestros del shell, raíces
+  `%APPDATA%`/`%LOCALAPPDATA%`, snapshot/sondas concurrentes, conteo directo
+  de Scoop).
+- Las dependencias se resuelven desde releases online: `sinf` 0.1.3 (con su
+  feature `hardware`) y los cuatro crates `xfetch-*-api` 0.3.3 desde crates.io.
+  Se eliminaron las dependencias locales `../api`, el parche `sinf` de
+  `.cargo/config.toml` y los checkouts de API en CI/instaladores; el MSRV es
+  Rust 1.98.0.
+- El runtime wasm salió del core a la capa opcional `wasm`
+  (`xfetch install wasm` / `xfetch layer install wasm`); el catálogo central
+  enruta `wasm` y se
+  soportan artefactos nativos prebuilt. Sin la capa, los addons wasm muestran un
+  aviso de instalación; los addons nativos no la necesitan.
+- Seguridad: `wasmtime` y `wasmtime-wasi` actualizados a 52.0.1
+  (RUSTSEC-2026-0691, RUSTSEC-2026-0692, RUSTSEC-2026-0693), `viuer` 0.15.0,
+  `windows-sys` 0.101.0 y actualizaciones de dependencias.
+- Correcciones: las instalaciones directas de capas nativas copian el sidecar
+  del manifiesto (addons wasm ejecutan en Linux), los nombres de assets de capas
+  en Linux infieren `<name>` para rutas locales y URLs, `--share` oculta
+  `neighbors`, seguimiento dirty/tema/filtros/restauración de terminal en la
+  TUI, caché de logo y sondas, y builds Windows sin warnings.
+
 ## v1.0.7 · Instalaciones prebuilt y updates fail-closed · 2026-12-10
 
 - Las instalaciones y updates remotos de addons prefieren artefactos prebuilt

@@ -45,9 +45,33 @@ Ohne Kommando rendert xfetch den Fetch. Globale Optionen dürfen vor oder nach d
 
 ## Interaktive TUI
 
-`xfetch --tui` öffnet einen Vollbild-Editor: oben die Vorschau des konfigurierten Fetch, unten die Bearbeitung. Steuerung: `↑/↓` bewegen, `←/→`/`space` ändern, `enter` öffnen/bearbeiten, `h` Share-Ausschlüsse umschalten, `s` speichern, `r` neu erfassen, `esc` zurück, `q` beenden.
+`xfetch --tui` öffnet einen Vollbild-Editor. Der obere Bereich zeigt eine Vorschau des konfigurierten Fetch; der untere bearbeitet ihn. Er akzeptiert nur ein optionales `--config <PATH>` und benötigt ein interaktives Terminal. Ungespeicherte Änderungen werden im Titel (`[modified]`) markiert; Beenden oder Verlassen eines geänderten Ressourcen-Kontexts fragt nach Bestätigung.
 
-Bearbeitbar: Layout, Theme, `show_keys`, `show_colors`, Modulsichtbarkeit, `share_hide`, Plugin-/Effect-/Extension-Aktivierung, Labels/Icons/Colors/Formats pro Modul und Extension-Ressourcen. Die Vorschau rendert nur den Core und ein explizit konfiguriertes Logo; Plugins, Provider, Effekte und Animationen werden dort nicht ausgeführt.
+| Taste | Aktion |
+|-------|--------|
+| `↑`/`↓`, `k`/`j` | Auswahl bewegen |
+| `PgUp`/`PgDn`, `Home`/`End` | Seitweise bewegen oder zur ersten/letzten Zeile springen |
+| `←`/`→`, `space` | Wert ändern, Modul/Addon/Hook umschalten oder zwischen Optionen wechseln |
+| `enter` | Untermenü öffnen, ausgewähltes Feld bearbeiten, Layer-Hooks öffnen oder `describe` für einen Befehl ausführen |
+| `/` | Aktuelle Liste filtern; `enter` wendet an, `esc` leert, `backspace` bearbeitet |
+| `:` oder `Ctrl-P` | Command-Palette öffnen (Speichern, Aktualisieren, preview_addons, zu jedem Menü springen, Hilfe, Beenden) |
+| `?` | Overlay mit der vollständigen Tastenbelegung umschalten |
+| `J`/`K` | Ausgewähltes Modul nach unten/oben verschieben |
+| `g` | Modulgruppe erstellen; `enter` benennt um, `e` bearbeitet |
+| `i`/`o` | Modul in eine Gruppe einrücken oder herausnehmen/Gruppe auflösen |
+| `h` | Ausgewähltes Modul in `share_hide` umschalten |
+| `e` | Optionen der ausgewählten Erweiterung bearbeiten |
+| `d` | `describe` für den ausgewählten Befehl oder Layer ausführen, ohne ihn auszuführen |
+| `s` | Aktuelle Konfiguration oder Route mit dem JSONC-erhaltenden Editor speichern |
+| `r` | System neu erfassen und den Info-Disk-Cache umgehen |
+| `esc` (und `←` in Listen) | Aktiven Filter leeren, eine Ebene zurückgehen oder zur Hauptkonfiguration/Beenden zurückkehren |
+| `q` / `Ctrl-C` | Beenden; fragt vor dem Verwerfen ungespeicherter Änderungen (`y`/`q`/`enter` verwirft, `s` speichert, `n`/`esc` bricht ab) |
+
+Der Editor unterstützt Cursorbewegung (`←/→`, `Home/End`, `Ctrl-A/E`), `Backspace`/`Delete`, `Ctrl-U`/`Ctrl-W`, Undo/Redo (`Ctrl-Z`/`Ctrl-Y`) und Bracketed Paste. Eingefügter mehrzeiliger Text wird zu Leerzeichen abgeflacht, damit JSON-Argumente ohne Absenden des Editors eingefügt werden können.
+
+Bearbeitbare Optionen: `layout`, `theme` (inklusive zurück zu keiner Auswahl), `show_keys`, `show_colors`, `preview_addons`, Modulsichtbarkeit und -reihenfolge (inklusive `plugin:<name>`-Zeilen mit `[plugin]`, synchronisiert mit der Plugin-Aktivierung), Gruppen, `share_hide`, Logos (`logo_path`, `ascii`, Dimensionen, Gap, Padding, Typ, `logo_kitty`, `logo_kitty_transfer`, `logo_color`, `logo_colors`), `custom_x`, `palette_style`, `key_width`, `footer_text`, `os_wsl_style`, `header_icons`, Daemon-/Live-Daemon-Optionen (`daemon_min_rows`, `daemon_live_refresh`, `daemon_live_modules`, `daemon_live_reload`), Cache-/IP-Optionen, Plugin-/Effect-/Extension-Aktivierung und -Optionen (inklusive `logo_animation.frames_path`), Layer-Hooks/Args/Timeout sowie `labels`/`icons`/`colors`/`formats` pro Modul. Ungültige JSON- oder Zahlenwerte werden vor der Änderung des Entwurfs abgelehnt.
+
+Die Vorschau rendert den Core-Fetch mit dem echten konfigurierten Logo: ASCII-Dateien, Rasterbilder (Half-Block-Vorschau unter Beachtung der Logo-Dimensionen), das erste Animationsframe aus `logo_animation.frames_path` oder die Standard-ASCII-Kunst, wenn kein Logo konfiguriert ist. Fehlende Logodateien zeigen einen klaren Platzhalter. `preview_addons` führt optional Info-Plugins aus; Config-Provider, Effekte, Logo-Animationen und Daemons bleiben in der Vorschau deaktiviert und werden nie implizit gestartet. Erweiterungen mit Resource-API zeigen ihre Sub-Konfigurationen unter **Extensions**; Öffnen bearbeitet das JSONC in einem isolierten Kontext und `esc` kehrt zur Hauptkonfiguration zurück. Das **Commands**-Untermenü listet installierte Command-Addons; `enter`/`d` führt nur deren `describe`-Operation aus. **Layers** öffnet einen Detail-Editor für `pre_fetch`/`post_render`-Hooks, `args` und `timeout_secs`; Layer-Hooks werden in der Vorschau nie ausgeführt.
 
 ## Ausgabemodi
 
@@ -69,6 +93,8 @@ xfetch --json --modules os,kernel,cpu
 ```
 
 `--json` gibt ein Objekt mit `schema_version: 1` aus und enthält nie ANSI-Escapes. `--benchmark` ergänzt ein `benchmark`-Array. Auch `--list-layouts`, `--list-modules`, `modules`, `theme list`, `addon list`, `doctor` und `update --check` akzeptieren `--json`.
+
+Erweiterte Modulwerte werden als optionale Schlüssel nur ausgegeben, wenn das passende Modul konfiguriert ist: `cpu_temperature` (`cpu:temp`), `cpu_power` (`cpu:power`), `cpu_vendor` (`cpu:vendor`), `cpu_microcode` (`cpu:microcode`), `cpu_topology` (`cpu:topology`), `cpu_caches` (`cpu:caches`), `virtualization`, `cgroup`, `disk_health` (`disk:health`), `disk_io` (`disk:io`), `disk_inodes` (`disk:inodes`), `disk_partitions` (`disk:partitions`), `disk_devices` (`disk:devices`), `power_supplies`, `sensors`, `firmware`, `memory_hardware` (`memory:hardware`), `pci`, `displays`, `interface_links` (`interfaces:link`), `neighbors`, `dns_servers` (`dns`) und `wifi`.
 
 ### Einzelne Werte
 
@@ -105,15 +131,19 @@ Priorität, von hoch nach niedrig:
 ```bash
 xfetch --share
 xfetch --share --json
-xfetch --share --layout compact
+xfetch --share --config ~/.config/xfetch/config.jsonc
 ```
 
 `--share` gibt einen einfachen Bericht ohne Logo, Icons oder Farben aus und
-blendet sensible Module standardmäßig aus (u. a. `dns`, `wifi`, Benutzer und
-öffentliche IP-Daten). Weitere Schlüssel lassen sich über `share_hide`
-ausblenden. Die Ausgabe ist sicher zum Einfügen in Issues oder Chats;
-`--share --json` liefert den gefilterten maschinenlesbaren Bericht. Der
-Share-Modus führt keine `post_render`-Layer-Hooks oder Intro-Effekte aus.
+blendet identifizierende Module standardmäßig aus: `user`, `hostname`/`host`,
+`header`, `local_ip`, `local_ip:v6`, `public_ip`, `interfaces` (einschließlich
+`interfaces:link`), `neighbors`, `dns`, `wifi`, die `palette`-Zeile und
+Plugin-Ausgaben. Weitere Schlüssel lassen sich über `share_hide` ausblenden.
+Die Ausgabe ist sicher zum Einfügen in Issues oder Chats; `--share --json`
+liefert den gefilterten maschinenlesbaren Bericht. Der Share-Modus führt keine
+Info-Plugins, Config-Provider, Effekte, Logo-Animationen oder
+`post_render`-Layer-Hooks aus und deaktiviert den Public-IP-Abruf. Neben
+`--share` akzeptiert er nur `--json` und ein optionales `--config <PATH>`.
 
 ## Befehle
 
@@ -123,12 +153,13 @@ Share-Modus führt keine `post_render`-Layer-Hooks oder Intro-Effekte aus.
 | `layer` / `layers` / `capas` | Layer und Fetch-Hooks verwalten |
 | `effects` / `effect` | Intro-Effekte verwalten |
 | `extension` / `extensions` | Config-Provider verwalten |
-| `addon <kind> <action>` | Einheitlicher Addon-Befehl (`plugin`, `effect`, `extension`, `command`) |
+| `addon <kind> <action>` | Einheitlicher Addon-Befehl (`plugin`, `effect`, `extension`, `command`, `layer`) |
 | `command` / `commands` | CLI-Command-Addons verwalten |
 | `run <name> [--] <args>` | Ein Command-Addon ausführen; `--render` nutzt das Core-Layout |
 | `theme` | Themes suchen, installieren, aktualisieren, auflisten, setzen, entfernen oder exportieren |
 | `logo` | Logos aus dem ASCII-Katalog auflisten und anzeigen |
-| `wasm` | WebAssembly-Gäste inspizieren, ausführen oder WIT exportieren |
+| `install <name>` | Optionalen Runtime-Layer installieren (z. B. `wasm`); Alias für `layer install` |
+| `wasm` (Layer) | WebAssembly-Gäste inspizieren, ausführen oder WIT exportieren; vom optionalen `wasm`-Layer bereitgestellt |
 | `doctor` | Installation, Konfiguration, Terminal und Addons diagnostizieren (`--fix`, `--bench`, `--image`, `--network`) |
 | `modules` | Modulschlüssel auflisten |
 | `config` | Validieren, ausgeben, lesen, setzen, entfernen, zurücksetzen, bearbeiten, sichern oder wiederherstellen |
@@ -157,7 +188,7 @@ xfetch addon command install github
 | Aktion | Verwendung | Hinweise |
 |--------|------------|----------|
 | `install` | `install [PATH] [--repo <URL>] [--sha256 <HEX>] [--name <NAME>] [--manifest <FILE>] [--all] [--force] [--prebuilt] [--source]` | Katalogname, lokales Verzeichnis, Repository, Wasm-Datei oder URL; Remote-Namen bevorzugen Prebuilt-Artefakte, `--source` baut, `--prebuilt` verbietet den Source-Fallback |
-| `update` | `update [NAME] [--all] [--check] [--force] [--source]` | Vom Prebuilt-Artefakt aktualisieren oder native Addons aus der gespeicherten Quelle neu bauen; `.bak` für Rollback |
+| `update` | `update [NAME] [--all] [--check] [--force] [--prebuilt] [--source]` | Mit der im Receipt gespeicherten Methode aktualisieren oder sie überschreiben: `--prebuilt` (veröffentlichtes Artefakt laden) oder `--source` (aus der gespeicherten Quelle neu bauen); `.bak` für Rollback |
 | `rollback` | `rollback <NAME>` | Vorheriges Artefakt und Receipt wiederherstellen |
 | `list` | `list [--verbose]` | Installierte Addons; `--verbose` ergänzt Fähigkeiten und Limits |
 | `info` | `info <NAME>` | Metadaten, Fähigkeiten, Limits und Config-Snippet |
@@ -176,23 +207,39 @@ Routing-Katalog:
 ```bash
 xfetch layer install <name>
 xfetch layer install <name> --repo <url>
+xfetch layer install <name> --prebuilt
+xfetch layer install <name> --source
+xfetch install wasm
 xfetch layer list
 xfetch layer info <name>
 xfetch layer search <query>
 xfetch layer available
 xfetch layer update --all
+xfetch layer update --all --source
 xfetch layer rollback <name>
 xfetch layer remove <name>
 xfetch demo -- hello
 xfetch --json demo hello
 ```
 
+`xfetch install <name>` ist ein Alias für `xfetch layer install <name>` (zum
+Beispiel installiert `xfetch install wasm` den optionalen
+WebAssembly-Runtime-Layer).
+
+Layer-Installationen und -Updates bevorzugen veröffentlichte vorgebaute
+native Artefakte. Native Layer werben mit einer URL und SHA-256 pro Ziel in
+`xfetch-artifacts.json` (der Pfad darf im Repository-Stamm liegen); rohe
+Release-Binaries werden ebenfalls akzeptiert und per SHA-256 verifiziert. Mit
+`--prebuilt` wird ein Prebuilt-Artefakt verlangt, statt auf einen Quell-Build
+zurückzufallen; `--source` baut aus dem Quellcode, auch wenn ein Artefakt
+verfügbar ist. `layer update` und `install --all` folgen derselben Politik.
+Wasm-Layer werben mit `artifact_url` und `sha256` in `xfetch-layer.json`.
+
 Ein einfacher Name wird über den geordneten `xfetch-layers/catalog` aufgelöst
 (`dev` zuerst). Layer können außerdem Opt-in-Fetch-Hooks (`pre_fetch`,
 `post_render`) ausführen, wenn sie im `layers`-Config-Array gelistet sind. Siehe
 [Layer](layers.md) für Protokoll, Lebenszyklus und Hook-Regeln.
 
-## Command-Addons
 ## Command-Addons
 
 ```bash
@@ -273,10 +320,17 @@ xfetch doctor --image
 
 `doctor` prüft Binary, Konfiguration, Theme, Layout, Terminalgröße, Bildprotokoll, Addon-Verzeichnisse, Install-Receipts und Cache. `--fix` erzeugt eine fehlende Konfiguration und entfernt einen ungültigen Cache. Es endet mit Code `1`, wenn eine Prüfung fehlschlägt.
 
-## WebAssembly
+## WebAssembly (optionaler Layer)
+
+Der Befehl `wasm` ist nicht in das Core-Binary integriert, sondern wird vom
+optionalen `wasm`-Runtime-Layer bereitgestellt, der mit `xfetch install wasm`
+oder `xfetch layer install wasm` installiert wird. Ohne diesen Layer melden
+Wasm-Addons einen Install-Hinweis; native Addons funktionieren weiter.
 
 ```bash
+xfetch install wasm
 xfetch wasm inspect ./plugin.wasm
+xfetch wasm inspect ./plugin.wasm --json
 xfetch wasm run ./plugin.wasm --request '{"version":1,"kind":"info_provider"}'
 xfetch wasm run ./plugin.wasm --request-file request.json --timeout 5 --kind plugin
 xfetch wasm wit

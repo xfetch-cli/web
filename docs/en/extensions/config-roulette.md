@@ -62,3 +62,7 @@ Each route points to a complete xfetch config file. The `_name` field is optiona
 - Test all your configs automatically without running them manually
 - Daily themes — same look all day, new look tomorrow
 - Rotate through 300+ configs from the test suite
+
+## TUI / admin resources
+
+xfetch exposes route editing through the extension admin API: `describe` returns the route list as editable resources (`id`, `name`, `path`), and `apply` can select a concrete route by resource id. In `xfetch --tui`, open **Extensions → config-roulette → Enter** to list each route; opening one edits that JSONC in an isolated context and `Esc` returns without modifying the main config. Saving writes only the selected route. The random/daily behavior is unchanged when no resource id is supplied.

@@ -156,12 +156,13 @@ cargo check --no-default-features
 5. Wasm-Artefakte bauen.
 6. Das Layer-Release taggen.
 7. Release-Assets veröffentlichen:
-   - native Archive pro Ziel, wenn als Binärdateien verteilt;
+   - vorgebaute native Binärdateien pro Ziel (`xfetch-layer-<name>-<target-triple>`)
+     und die `xfetch-artifacts.json`-Sidecar-Datei mit URLs und SHA-256-Digests;
    - Wasm-Artefakte;
    - `SHA256SUMS`;
-   - optionale Signaturen.
-8. Den Routing-Katalog aktualisieren, wenn ein neuer Layer oder Eintrag
-   benötigt wird.
+   - optionale Signaturen/Attestierungen.
+8. Den Routing-Katalog nur aktualisieren, wenn eine neue Layer-Route hinzukommt;
+   ein Feature oder einen Befehl hinzuzufügen veröffentlicht denselben Layer.
 
 ### Versionierung
 
@@ -172,10 +173,61 @@ cargo check --no-default-features
 - Ändere die Protokoll- oder WIT-Version nicht ohne einen bewussten
   Vertrags-Release in `xfetch-cli/api`.
 
+### Vorgebaute native Artefakte und fail-closed Updates
+
+Native Layer können vorgebaute Binärdateien ausliefern, damit Katalog-
+installationen und Updates keine Rust-Toolchain benötigen. Committe
+`xfetch-artifacts.json` im Repository-Root (oder im `path` des Katalogeintrags;
+Root ist das Standard- und unterstützte Layout):
+
+```json
+{
+  "schema_version": 1,
+  "kind": "layer",
+  "artifacts": {
+    "x86_64-unknown-linux-gnu": {
+      "url": "https://github.com/xfetch-layers/demo/releases/download/v0.1.0/xfetch-layer-demo-x86_64-unknown-linux-gnu",
+      "sha256": "<64-hex-digest>"
+    }
+  }
+}
+```
+
+- Veröffentliche rohe Release-Binärdateien namens
+  `xfetch-layer-<name>-<target-triple>` für jedes unterstützte Ziel; `dev` und
+  `wasm` decken `aarch64-apple-darwin`, `aarch64-unknown-linux-gnu`,
+  `x86_64-apple-darwin`, `x86_64-pc-windows-msvc` und
+  `x86_64-unknown-linux-gnu` ab.
+- Berechne den SHA-256 aus den exakt veröffentlichten Bytes und schreibe ihn
+  erst in die Sidecar-Datei, nachdem die Release-Assets verifiziert wurden.
+  Nutze HTTPS-URLs (Loopback-HTTP ist nur für lokale Entwicklung erlaubt).
+- Kataloginstallationen und `xfetch layer update` bevorzugen ein verifiziertes
+  Prebuilt-Artefakt für das Host-Target; die Repository-`xfetch-layer.json` wird
+  als installierter Sidecar geladen. Verifiziere die veröffentlichten Assets in
+  CI gegen die Sidecar-Datei (`native-artifacts.sh verify` oder äquivalent), bevor
+  du sie committest.
+- `--prebuilt` verlangt einen Katalognamen und ein veröffentlichtes Artefakt und
+  schlägt fehl, statt aus dem Quellcode zu kompilieren. `--source` erzwingt einen
+  Source-Build. Dieselbe Richtlinie gilt für `layer update` und `install --all`.
+- Prebuilt-Handling ist fail-closed: ungültige oder unsichere Metadaten,
+  nicht unterstützte `schema_version`, ungültige SHA-256-Werte und Digest-
+  Mismatches sind Fehler. `update` behält die installierte Version und endet mit
+  Non-Zero-Exit, statt stillschweigend aus einer ungepinnten Source-Revision neu
+  zu bauen.
+- Bei Wasm-Layern erfordern auch Gast-/Artefakt-Downloads einen SHA-256-Digest;
+  der Runtime-Layer verifiziert Bytes vor dem Schreiben, begrenzt Downloads auf
+  64 MiB und validiert den Wasm-Header. Manifest-`build`-Befehle laufen
+  vertrauenswürdig auf dem Host und verlangen Bestätigung (oder
+  `XFETCH_ALLOW_BUILD=1` nicht-interaktiv).
+- `git`-Layer können Workflow-Archive statt einer Sidecar-Datei hochladen; gibt
+  es keine `xfetch-artifacts.json`, bauen Kataloginstallationen aus dem Quellcode
+  und Release-Archive werden manuell mit Provenienzprüfungen
+  verifiziert/installiert.
+
 ### Artefakt-Integrität
 
 - Veröffentliche Prüfsummen für jedes Artefakt.
-- Signiere Release-Prüfsummen, wenn das Projekt dies unterstützt.
+- Signiere Release-Prüfsummen/attestiere Archive, wenn das Projekt dies unterstützt.
 - Behalte `sha256` im Manifest für Integrität; verwende vom Nutzer geliefertes
   `--sha256` für Provenance.
 - Ein eingechecktes Wasm-Artefakt darf niemals stillschweigend auf eine
@@ -205,8 +257,8 @@ Wenn sich das Verhalten ändert, aktualisiere beide.
 - [ ] lokale Installation und `xfetch <name>`
 - [ ] Hook-Test, wenn der Layer Hooks verwendet
 - [ ] Katalog-`--check`
-- [ ] Prüfsummen
-- [ ] Signaturen, wenn anwendbar
+- [ ] Prüfsummen und `xfetch-artifacts.json` gegen veröffentlichte Assets verifiziert (bei Prebuilt)
+- [ ] Signaturen/Attestierungen, wenn anwendbar
 - [ ] Changelog
 - [ ] Docs
-- [ ] Aktualisierung des Routing-Katalogs
+- [ ] Aktualisierung des Routing-Katalogs (nur für eine neue Layer-Route)

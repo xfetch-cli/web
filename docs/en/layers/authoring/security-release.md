@@ -148,11 +148,13 @@ cargo check --no-default-features
 5. Build wasm artifacts.
 6. Tag the layer release.
 7. Publish release assets:
-   - native archives per target, when distributed as binaries;
+   - prebuilt native binaries per target (`xfetch-layer-<name>-<target-triple>`)
+     and the `xfetch-artifacts.json` sidecar with URLs and SHA-256 digests;
    - wasm artifacts;
    - `SHA256SUMS`;
-   - optional signatures.
-8. Update the routing catalog if a new layer or entry is needed.
+   - optional signatures/attestations.
+8. Update the routing catalog only when adding a new layer route; adding a
+   feature or command releases the same layer.
 
 ### Versioning
 
@@ -163,10 +165,56 @@ cargo check --no-default-features
 - Do not change the protocol or WIT version without a deliberate contract
   release in `xfetch-cli/api`.
 
+### Prebuilt native artifacts and fail-closed updates
+
+Native layers can ship prebuilt binaries so catalog installs and updates do not
+need a Rust toolchain. Commit `xfetch-artifacts.json` at the repository root (or
+at the catalog entry `path`; root is the standard and supported layout):
+
+```json
+{
+  "schema_version": 1,
+  "kind": "layer",
+  "artifacts": {
+    "x86_64-unknown-linux-gnu": {
+      "url": "https://github.com/xfetch-layers/demo/releases/download/v0.1.0/xfetch-layer-demo-x86_64-unknown-linux-gnu",
+      "sha256": "<64-hex-digest>"
+    }
+  }
+}
+```
+
+- Publish raw release binaries named `xfetch-layer-<name>-<target-triple>` for
+  every supported target; `dev` and `wasm` cover
+  `aarch64-apple-darwin`, `aarch64-unknown-linux-gnu`,
+  `x86_64-apple-darwin`, `x86_64-pc-windows-msvc` and
+  `x86_64-unknown-linux-gnu`.
+- Compute the SHA-256 from the exact published bytes and write it into the
+  sidecar only after the release assets are verified. Use HTTPS URLs (loopback
+  HTTP is allowed only for local development).
+- Catalog installs and `xfetch layer update` prefer a verified prebuilt artifact
+  for the host target; the repository `xfetch-layer.json` is fetched as the
+  installed sidecar. Verify the published assets against the sidecar in CI
+  (`native-artifacts.sh verify` or equivalent) before committing it.
+- `--prebuilt` requires a catalog name and a published artifact and fails
+  instead of compiling from source. `--source` forces a source build. The same
+  policy applies to `layer update` and `install --all`.
+- Prebuilt handling is fail-closed: invalid or insecure metadata, unsupported
+  `schema_version`, invalid SHA-256 values and digest mismatches are errors.
+  `update` keeps the installed version and exits non-zero rather than silently
+  rebuilding from an unpinned source revision.
+- For wasm layers, guest/artifact downloads also require a SHA-256 digest; the
+  runtime layer verifies bytes before writing, caps downloads at 64 MiB and
+  validates the wasm header. Manifest `build` commands run trusted on the host
+  and require confirmation (or `XFETCH_ALLOW_BUILD=1` non-interactively).
+- `git` layers may upload workflow archives instead of a sidecar; if no
+  `xfetch-artifacts.json` exists, catalog installs build from source and release
+  archives are verified/installed manually with provenance checks.
+
 ### Artifact integrity
 
 - Publish checksums for every artifact.
-- Sign release checksums when the project supports it.
+- Sign release checksums/attest archives when the project supports it.
 - Keep `sha256` in the manifest for integrity; use user-supplied `--sha256`
   for provenance.
 - A checked-in wasm artifact must never silently fall back to an unverified
@@ -196,8 +244,8 @@ behavior changes, update both.
 - [ ] local install and `xfetch <name>`
 - [ ] hook test if the layer uses hooks
 - [ ] catalog `--check`
-- [ ] checksums
-- [ ] signatures when applicable
+- [ ] checksums and `xfetch-artifacts.json` verified against published assets (when prebuilt)
+- [ ] signatures/attestations when applicable
 - [ ] changelog
 - [ ] docs
-- [ ] routing catalog update
+- [ ] routing catalog update (only for a new layer route)

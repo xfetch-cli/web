@@ -12,7 +12,7 @@ Bestätigung verwendet.
 - **bash** für den Unix-Installer.
 - **curl** für den One-Liner und rustup.
 - **git** für Quellinstallationen (nicht für den Prebuilt-Installer nötig).
-- **Rust/Cargo 1.97+** für Quell-Builds. Fehlt es, ist es unvollständig oder
+- **Rust/Cargo 1.98+** für Quell-Builds. Fehlt es, ist es unvollständig oder
   älter, kann der Installer es über rustup im Benutzerbereich einrichten.
 - **C-Compiler**: `build-essential` (Debian/Ubuntu), `base-devel` (Arch/X
   Linux), `devel_basis` (openSUSE), Xcode Command Line Tools (macOS) oder
@@ -66,7 +66,7 @@ Der Installer erkennt Android automatisch:
 - **proot-distro:** erkennt die Gastdistribution, nutzt deren Paketmanager
   (`apt`, `pacman`, `dnf`, `zypper`, `apk`, `xbps-install`, `emerge`, `eopkg`,
   `urpmi`, `slapt-get` oder `xpm`) und fällt auf rustup zurück, wenn das
-  Distro-Paket älter als Rust 1.97 ist. proot-distro wird vor Termux erkannt,
+  Distro-Paket älter als Rust 1.98 ist. proot-distro wird vor Termux erkannt,
   weil es Termux' `pkg` bereitstellt.
 - Android-Builds deaktivieren Wasm standardmäßig, weil wasmtime auf manchen
   arm64-Geräten instabil sein kann. `XFETCH_ANDROID_WASM=1` aktiviert es.
@@ -98,6 +98,10 @@ cargo build --release
 cp target/release/xfetch ~/.local/bin/
 xfetch --gen-config
 ```
+
+Quell-Builds lösen `sinf` 0.1.3 und die vier `xfetch-*-api`-Crates 0.3.3 über
+crates.io auf; ein Geschwister-Checkout von `api` oder lokale Pfadabhängigkeiten
+sind nicht nötig. Die minimale Rust-Version ist 1.98.0.
 
 ## Paketmanager
 
@@ -134,7 +138,7 @@ bash install.sh --help              # alle Flags
 ```
 
 Der Installer prüft beschreibbares Home, Speicherplatz und Netzwerk, prüft Rust
-1.97+, klont und baut mit `cargo build --release --locked`, installiert nach
+1.98+, klont und baut mit `cargo build --release --locked`, installiert nach
 `~/.local/bin/`, erstellt `~/.config/xfetch/` und ergänzt den PATH von bash,
 zsh oder fish.
 
@@ -155,6 +159,16 @@ xfetch --gen-config --layout tree
 xfetch --gen-config --logo arch
 ```
 
+Das Core-Binary linkt die WebAssembly-Runtime nicht. Installiere den optionalen
+`wasm`-Layer, wenn du Wasm-Addons oder das `wasm`-Tooling brauchst:
+
+```bash
+xfetch install wasm          # Alias für: xfetch layer install wasm
+```
+
+Ohne den Layer melden Wasm-Addons einen Install-Hinweis; native Addons brauchen
+ihn nicht.
+
 ## Release-Signaturen prüfen
 
 Jedes Release veröffentlicht `SHA256SUMS`. Ab v1.0.1 gibt es zusätzlich ein
@@ -162,7 +176,7 @@ keyless sigstore/cosign-Signaturbundle (`SHA256SUMS.bundle`) und eine
 GitHub-Build-Provenance-Attestierung pro Archiv.
 
 ```bash
-VERSION=1.0.7
+VERSION=1.0.8
 ASSET="xfetch-${VERSION}-x86_64-unknown-linux-gnu.tar.gz"
 BASE="https://github.com/xfetch-cli/xfetch/releases/download/v${VERSION}"
 

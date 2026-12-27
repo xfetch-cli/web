@@ -5,16 +5,19 @@ compilado a un componente WebAssembly con `componentize-py`. El último frame es
 exactamente el contenido renderizado, así que encadenar con otros efectos es
 transparente.
 
-- **Runtime:** componente WebAssembly, world `effect`.
+- **Runtime:** componente WebAssembly, world `effect`, proporcionado por la capa opcional `wasm` de `xfetch-layers/wasm`.
 - **Artefacto:** `wasm-python-pulse.wasm`.
-- **Plataformas:** Linux, macOS y Windows en una build de xfetch con wasm.
+- **Plataformas:** Linux, macOS y Windows con la capa opcional `wasm` instalada (`xfetch install wasm`).
 - **Capacidades:** ninguna (solo `log`); el host aplica el deadline del
   manifiesto mediante epoch interruption.
 - **Toolchain:** `componentize-py` >= 0.25.
 
 ## Compilar e instalar
 
+El soporte WebAssembly no está enlazado en el binario del núcleo. Instala primero la capa opcional `wasm` con `xfetch install wasm` (o `xfetch layer install wasm`); sin ella, los efectos wasm muestran un aviso de instalación. Los efectos nativos no la necesitan.
+
 ```bash
+xfetch install wasm
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
@@ -24,6 +27,8 @@ xfetch effects install wasm-python-pulse
 # o desde un checkout local
 xfetch effects install ./effects/wasm-python-pulse
 ```
+
+Las instalaciones de catálogo descargan el artefacto `.wasm` prebuilt fijado por `artifact_url` y `sha256` en el manifiesto; un checkout local compila mediante el manifiesto cuando hace falta. `--source` fuerza la compilación y `--prebuilt` exige un artefacto publicado.
 
 ## Configuración
 

@@ -52,7 +52,7 @@ La fusión usa `deep_merge()` que trabaja clave por clave:
 
 ## Formato del archivo de tema
 
-Un archivo de tema es un documento JSONC que contiene únicamente campos visuales. No debe contener `modules` ni `info_plugins`.
+Un archivo de tema es un documento JSONC que contiene únicamente campos visuales. No debe contener `modules`, `info_plugins`, `config_providers` ni otras claves no visuales; las claves no visuales se rechazan al instalar y se ignoran al fusionar.
 
 ```jsonc
 {
@@ -74,13 +74,13 @@ Un archivo de tema es un documento JSONC que contiene únicamente campos visuale
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `layout` | `string` o `null` | Nombre del estilo de diseño |
-| `colors` | `object` | Mapeo de colores por módulo |
+| `layout` | `string` o `null` | Nombre del estilo de diseño: `default`, `section`, `section-box`, `custom-x`, `right`, `pacman`, `side-block`, `tree`, `box`, `line`, `dots`, `bottom_line`, `compact`, `minimal`, `horizontal`, `bottom` |
+| `colors` | `object` | Mapeo de colores por módulo; las claves pueden incluir `plugin:<nombre>` |
 | `palette_style` | `string` o `null` | Visualización de paleta: `squares`, `circles`, `triangles`, `lines` |
 | `show_colors` | `boolean` | Activar o desactivar indicadores de color ANSI en línea |
-| `logo_path` | `string` o `null` | Ruta a un archivo de logo |
+| `logo_path` | `string` o `null` | Ruta a un archivo de logo (ASCII, PNG, JPEG) |
 | `logo_color` | `string` o `null` | Color para logos ASCII (nombre, hex o RGB) |
-| `logo_colors` | `array` o `null` | Colores por fila para logos ASCII (`la fila i` usa `logo_colors[i % len]`) |
+| `logo_colors` | `array` o `null` | Colores por fila para logos ASCII (`la fila i` usa `logo_colors[i % len]`); tiene prioridad sobre `logo_color` |
 | `header_icons` | `array` o `null` | Iconos de cabecera del diseño Pac-Man |
 | `footer_text` | `string` o `null` | Texto de pie del diseño Pac-Man |
 
@@ -110,15 +110,23 @@ xfetch theme remove nord
 # Exportar la configuración visual actual como archivo de tema
 xfetch theme export my-theme
 
+# Aplicar un tema a una ejecución sin editar la configuración
+xfetch --theme nord
+
+# Lista de temas legible por máquina
+xfetch --json theme list
+
 # Registro remoto
 xfetch theme search dark
 xfetch theme info nord
 xfetch theme install nord
+xfetch theme install nord --force
+xfetch theme update nord
 xfetch theme update --all --check
 xfetch theme list --json
 ```
 
-El registro vive en `xfetch-cli/themes`; se puede sobrescribir con `XFETCH_THEME_INDEX`. Los temas instalados escriben un sidecar `.xfetch-meta.json` con la versión y la fuente. `theme search`, `theme info`, `theme install` y `theme update` quedan bloqueados con `--offline`. Todos aceptan `--json`.
+El registro vive en `https://raw.githubusercontent.com/xfetch-cli/themes/main/index.json`; se puede sobrescribir con `XFETCH_THEME_INDEX`. Los temas instalados escriben un sidecar `.<name>.xfetch-meta.json` con la versión y la fuente, y `theme list` incluye esos metadatos. `theme search`, `theme info`, `theme install` y `theme update` quedan bloqueados con `--offline`. Todos aceptan `--json`; `theme update --check` sale con código 1 cuando hay una actualización disponible.
 
 ### Comportamiento de exportación
 
@@ -131,7 +139,11 @@ El archivo exportado contiene únicamente:
 - `header_icons`
 - `footer_text`
 - `logo_path`
+- `logo_color`
+- `logo_colors`
 - `show_colors`
+
+Los iconos nunca se exportan.
 
 ## Compatibilidad hacia atrás
 
@@ -155,9 +167,9 @@ El sistema de temas es completamente compatible hacia atrás:
         tree-compact.jsonc
 ```
 
-## Temas incorporados
+## Registro oficial de temas
 
-El repositorio oficial de temas se encuentra en `github.com/xfetch-cli/themes`, registrado mediante `index.json` con los archivos de tema en `colors/`:
+Los temas se instalan desde el registro oficial en `github.com/xfetch-cli/themes`; no están incluidos en el binario del núcleo. El registro se define en `index.json` con archivos de tema bajo `colors/`. Usa `xfetch theme search`, `xfetch theme info <nombre>` o el plugin `theme-manager` para explorar la lista completa. Temas representativos:
 
 | Tema | Diseño | Estilo |
 |-------|--------|-------|
@@ -178,6 +190,8 @@ El repositorio oficial de temas se encuentra en `github.com/xfetch-cli/themes`, 
 | `praha` | section | Diseño de sección con paleta roja y magenta, muestras de triángulo |
 | `tokio` | horizontal | Diseño horizontal con paleta roja, blanca y magenta |
 | `x` | section | Diseño de sección con acentos cian, magenta y blanco |
+
+El índice del registro también incluye muchas paletas de editores y terminales: por ejemplo variantes `dracula-soft`, `dracula-pro`, `one-dark`, `tokyo-night`, `gruvbox`, `catppuccin`, `solarized`, `monokai`, `kanagawa`, `rose-pine`, `everforest`, `nord-aurora`, `nord-frost`, `ayu`, `material`, `night-owl`, `synthwave-84`, `cyberpunk`, `zenburn` y `papercolor`.
 
 ## Detalles de implementación
 

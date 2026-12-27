@@ -26,7 +26,7 @@ xfetch provides a set of official plugins for additional functionality.
 
 ## WebAssembly Plugins
 
-Sandboxed guests compiled to WebAssembly, each with a manifest that declares its capabilities and limits; see [WebAssembly Guests](../wasm.md).
+Sandboxed guests compiled to WebAssembly, each with a manifest that declares its capabilities and limits; see [WebAssembly Guests](../wasm.md). WebAssembly support is an optional layer: install it once with `xfetch install wasm` (or `xfetch layer install wasm`) before installing or running these guests; without it they report an install hint. Native plugins do not need it.
 
 - [wasm-crypto](wasm-crypto) — Crypto spot prices via the allowlisted Coinbase API (Rust)
 - [wasm-ip-geo](wasm-ip-geo) — Public IP, location, network and timezone (Python component)
@@ -42,6 +42,8 @@ xfetch plugin install animate-logo
 ```
 
 By default, `xfetch plugin install <name>` fetches plugins from `https://github.com/xfetch-cli/plugins.git`.
+
+Remote installs use published prebuilt artifacts by default: native plugins publish per-target URLs and SHA-256 digests in `xfetch-artifacts.json`, and wasm plugins pin `artifact_url` + `sha256` in their manifest. Use `--prebuilt` to require a published artifact, `--source` to clone and build from source, and `--sha256 <64-hex-digest>` to pin a direct or remote wasm artifact from an independent channel. The catalog (`index.json`) can be overridden with `XFETCH_PLUGIN_INDEX`; `--offline` blocks catalog and remote installs.
 
 Installed binaries live in `~/.config/xfetch/plugins/` (Linux/macOS) or `%APPDATA%/xfetch/plugins/` (Windows).
 

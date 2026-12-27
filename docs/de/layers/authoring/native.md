@@ -28,7 +28,7 @@ description = "Verifiable offline inventory reports for xfetch"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-xfetch-layer-api = "0.3"
+xfetch-layer-api = "0.3.3"
 ```
 
 Der Binärdateiname muss `xfetch-layer-<name>` sein. Der Paketname kann derselben
@@ -286,12 +286,86 @@ xfetch layer list --verbose
 ```
 
 Der Installer kopiert die Binärdatei nach `~/.config/xfetch/layers/`, schreibt
-ein Receipt und entfernt ein veraltetes Wasm-Artefakt desselben Namens.
+ein Receipt und entfernt ein veraltetes Wasm-Artefakt desselben Namens. Enthält
+die Quelle `xfetch-layer.json` oder `layer.json`, wird sie als Layer-Sidecar
+neben die Binärdatei kopiert; ohne Manifest wird ein veraltetes Sidecar einer
+früheren Installation entfernt. Direkte Native-Dateiinstallationen kopieren unter
+Windows und Linux ein benachbartes Manifest (`<stem>.json`, `xfetch-layer.json`
+oder `layer.json`) als Sidecar, damit von der Layer deklarierte
+Guest-Runtime-Provider entdeckt werden.
+
+## Manifest und Prebuilt-Artefakte
+
+`xfetch-layer.json` beschreibt einen nativen Layer (`kind: "layer"`,
+`runtime: "native"`, Entry `run`) und trägt `sdk_version` (derzeit `0.3.3`) und
+`min_xfetch_version` (für aktuelle offizielle Layer `1.0.5`, oder `1.0.7` für den
+Wasm-Runtime-Layer). Das Manifest-Sidecar steuert `limits.timeout_ms` für native
+Befehle und exponiert `guest_runtime`-Metadaten, wenn der Layer eine Runtime
+bereitstellt.
+
+Ein natives Layer-Repository kann vorgebaute Binärdateien veröffentlichen, damit
+Kataloginstallationen weder Rust noch einen Build auf dem Nutzerrechner
+benötigen:
+
+```json
+{
+  "schema_version": 1,
+  "kind": "layer",
+  "artifacts": {
+    "x86_64-unknown-linux-gnu": {
+      "url": "https://github.com/xfetch-layers/demo/releases/download/v0.1.0/xfetch-layer-demo-x86_64-unknown-linux-gnu",
+      "sha256": "<64-hex-digest>"
+    }
+  }
+}
+```
+
+Lege `xfetch-artifacts.json` im Repository-Root ab (oder in den `path` des
+Katalogeintrags; Root ist das Standard- und unterstützte Layout). Jeder Eintrag
+gibt eine rohe Release-Binary-URL und ihren SHA-256-Digest für einen
+Target-Schlüssel an. Target-Schlüssel werden vom spezifischsten zum allgemeinsten
+abgeglichen: voller Host-Triple (z. B. `x86_64-unknown-linux-gnu`), dann
+`<os>-<arch>`, `<arch>-<os>`, und `universal-apple-darwin` unter macOS. Rohe
+Binary-Release-Assets folgen der Namenskonvention
+`xfetch-layer-<name>-<target-triple>`; heruntergeladene Linux-Assets mit diesem
+Namen leiten den Layer-Namen korrekt ab.
+
+Installations- und Update-Richtlinie (Core-Verhalten v1.0.8):
+
+- Kataloginstallationen und `xfetch layer update` bevorzugen ein veröffentlichtes
+  Prebuilt-Artefakt für das Host-Target. Die heruntergeladenen Bytes werden vor
+  dem Schreiben gegen den veröffentlichten SHA-256 geprüft; die
+  Repository-`xfetch-layer.json` wird geladen und als installierter Sidecar
+  geschrieben, wenn vorhanden.
+- `--prebuilt` verlangt einen Katalognamen und ein veröffentlichtes Artefakt für
+  den Host. Es lehnt lokale Pfade, URLs und `--repo` ab und schlägt fehl, statt
+  auf einen Source-Build zurückzufallen. Ohne `--prebuilt` baut ein fehlendes
+  Artefakt für die Plattform oder `--source` aus dem Quellcode.
+- `--source` erzwingt einen Source-Build, auch wenn ein Artefakt existiert, und
+  steht in Konflikt mit `--prebuilt`. Dieselben Flags gelten für `layer update`
+  und `install --all`.
+- `xfetch layer update <name>` folgt standardmäßig der Receipt-Methode;
+  `--prebuilt`/`--source` überschreiben sie. `update --all` und `install --all`
+  nutzen dieselbe Richtlinie (und `install --all` lädt standardmäßig
+  Prebuilt-Artefakte).
+- Prebuilt-Installationen sind fail-closed: ungültige oder unsichere
+  Artefakt-Metadaten, eine nicht unterstützte `schema_version`, eine unsichere
+  Artefakt-URL und SHA-256-Mismatches sind Fehler. `update` ist bei
+  Metadaten-/Digest-Fehlern fail-closed: es behält die installierte Version und
+  endet mit Non-Zero-Exit, statt stillschweigend aus einer ungepinnten
+  Source-Revision neu zu bauen.
+- Direkte URL-/Dateiinstallationen nutzen `xfetch-artifacts.json` nicht; sie
+  werden direkt kopiert und können `--sha256` für einen expliziten Digest-Pin
+  verwenden.
 
 ## Checkliste für native Layer
 
 - [ ] Der Binärdateiname ist `xfetch-layer-<name>`.
 - [ ] Paketname und Beschreibung in `Cargo.toml` sind gesetzt.
+- [ ] `xfetch-layer-api` ist auf `0.3.3` gepinnt (oder das aktuell
+      veröffentlichte SDK).
+- [ ] `xfetch-layer.json` hat `kind: "layer"`, `runtime: "native"`, exakte
+      `sdk_version` und `min_xfetch_version`.
 - [ ] `main` gibt für jeden Pfad eine `LayerResponse` zurück.
 - [ ] `describe` liefert aussagekräftige Befehle/Hooks oder nutzt den
       Auto-Helfer.
@@ -302,4 +376,7 @@ ein Receipt und entfernt ein veraltetes Wasm-Artefakt desselben Namens.
 - [ ] Der Layer kontaktiert das Netzwerk nur, wenn das Feature es erfordert.
 - [ ] Der Layer geht nicht davon aus, das Terminal zu besitzen.
 - [ ] Tests decken Befehle, describe und Hook-Payloads ab.
+- [ ] Wenn Prebuilt-Binärdateien veröffentlicht werden, hat
+      `xfetch-artifacts.json` verifizierte URLs und SHA-256-Digests für jedes
+      unterstützte Target.
 - [ ] Die README dokumentiert Installation, Nutzung und Sicherheitshinweise.

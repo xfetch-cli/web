@@ -98,6 +98,10 @@ export default function InstallSection() {
                 </span>
               ))}
             </CommandBlock>
+            <p className="xf-hint">
+              Optional: add the WebAssembly guest runtime layer with{" "}
+              <code>xfetch install wasm</code> (or <code>xfetch layer install wasm</code>).
+            </p>
           </div>
         </div>
       </div>

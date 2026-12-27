@@ -112,7 +112,7 @@ export default function HeroVisual() {
 
       {webgl === true ? (
         <p className="xf-hero-hint" aria-hidden="true">
-          Hover or tap the keys — every key types into the terminal.
+          Fast and extremely modular.
         </p>
       ) : null}
 

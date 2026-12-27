@@ -6,6 +6,8 @@ xfetch is a cross-platform system information fetching tool written in Rust. It 
 
 > Full platform coverage, signature verification and package manager commands live in [Installation](installation.md).
 
+Source builds require **Rust/Cargo 1.98+** (edition 2024); the installer can set it up through rustup in user space. Dependencies resolve from crates.io: `sinf` 0.1.3 and the four `xfetch-*-api` 0.3.3 crates, so no sibling API checkout is needed.
+
 ### Linux and macOS
 
 ```bash
@@ -65,6 +67,8 @@ cargo build --release
 cp target/release/xfetch ~/.local/bin/
 ```
 
+Requires Rust 1.98+. `sinf` 0.1.3 and the `xfetch-*-api` 0.3.3 crates are fetched from crates.io; no sibling `api` checkout is required.
+
 ### Arch Linux (AUR)
 
 xfetch is packaged in the AUR as `xfetch-core-bin` (precompiled binary) and `xfetch-git` (builds from source). With an AUR helper such as `yay`:
@@ -80,6 +84,15 @@ Without an AUR helper:
 git clone https://aur.archlinux.org/xfetch-core-bin.git
 cd xfetch-core-bin
 makepkg -si
+```
+
+### X Linux (xpm-aur)
+
+On X Linux (`ID=x`, `ID_LIKE=arch`) use `xpm-aur`; the installer uses `xpm` for missing build dependencies and the Rust package without falling back to pacman:
+
+```bash
+xpm-aur -S xfetch-core-bin   # precompiled binary
+xpm-aur -S xfetch-git        # build from source
 ```
 
 ### Package Managers
@@ -137,8 +150,6 @@ The complete reference is in [CLI Reference](cli.md). This section lists the mos
 | `--json` | Machine-readable output with `schema_version: 1` |
 | `--share` | Plain report for sharing, hiding sensitive modules by default |
 | `--tui` | Open the interactive configuration editor (TTY only) |
-| `--share` | Plain report for sharing, hiding sensitive modules by default |
-| `--tui` | Open the interactive configuration editor (TTY only) |
 | `--get <keys>` | Print only the given module keys |
 | `--modules <list>` / `--only <list>` | Override the rendered module list at runtime |
 | `--theme <name>` | Override the theme at runtime |
@@ -161,17 +172,32 @@ The complete reference is in [CLI Reference](cli.md). This section lists the mos
 
 ```
 xfetch layer install <name>       Install a layer (catalog name, path or URL)
+xfetch layer install --prebuilt   Require a prebuilt native artifact
+xfetch layer install --source     Build from source even if an artifact exists
+xfetch install <name>             Alias of xfetch layer install (e.g. wasm)
 xfetch layer list                 List installed layers
 xfetch layer search <query>       Search the routed layer catalog
 xfetch layer info <name>          Show metadata and hooks
+xfetch layer update --all         Update installed layers (prebuilt policy)
 xfetch layer remove <name>        Remove an installed layer
 xfetch <name> [args...]           Run the installed layer directly
 ```
 
-A bare name is resolved through `xfetch-layers/catalog` (`dev` first). See
-[Layers](layers.md) for fetch hooks and the protocol.
+A bare name is resolved through `xfetch-layers/catalog` (`dev` first). Layer
+installs and updates prefer verified prebuilt native artifacts from
+`xfetch-artifacts.json` (root path supported), raw release binaries and
+SHA-256; `--prebuilt` requires an artifact and `--source` compiles from source.
+See [Layers](layers.md) for fetch hooks and the protocol.
 
-### Plugin Subcommands
+The WebAssembly runtime is an optional layer installed on demand:
+
+```bash
+xfetch install wasm              # or: xfetch layer install wasm
+```
+
+Without the layer, wasm addons report an install hint; native addons do not
+need it.
+
 ### Plugin Subcommands
 
 ```
@@ -308,11 +334,13 @@ xfetch update --yes     # skip the confirmation prompt
 
 The command detects how the binary was installed first:
 
-- Prebuilt installs (`install-prebuilt.sh`, usually `~/.local/bin`): the release asset is downloaded, verified against `SHA256SUMS`, extracted and moved over the current executable atomically. A single `xfetch.bak` keeps the previous binary.
+- Prebuilt installs (`install-prebuilt.sh` on Unix, `install-prebuilt.ps1` on Windows): the release asset is downloaded, verified against `SHA256SUMS` (and cosign when available; `XFETCH_REQUIRE_SIGNATURE=1` fails if cosign or the bundle is missing), extracted and moved over the current executable. Unix uses an atomic rename; Windows uses a self-replace helper. A single `xfetch.bak` (`xfetch.exe.bak` on Windows) keeps the previous binary.
 - `cargo install` binaries: updated with `cargo install xfetch-cli --force --locked`.
-- Package-manager installs and local builds: never replaced; the command prints the right command instead.
+- Source builds (`install.ps1` or `cargo install --path`): rebuilt from the source checkout when it still exists; otherwise the rebuild command is printed. They are never replaced with the crates.io release.
+- `winget` installs (Windows): delegated to `winget upgrade --id Xfetch-cli.Xfetch --exact`.
+- Package-manager installs and manual copies: never replaced; the command prints the right command or release URL.
 
-`xfetch update --prebuilt --bin-dir <dir>` forces the in-place update of `<dir>/xfetch` (Unix only). On Windows the prebuilt path is not available yet; use `cargo install xfetch-cli --force`.
+`xfetch update --prebuilt --bin-dir <dir>` forces the in-place update of `<dir>/xfetch` (or `xfetch.exe` on Windows). It refuses to touch binaries owned by cargo or winget and is the escape hatch for a manually downloaded binary.
 
 ## Uninstallation
 

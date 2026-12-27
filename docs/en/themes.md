@@ -52,7 +52,7 @@ The merge uses `deep_merge()` which works key-by-key:
 
 ## Theme File Format
 
-A theme file is a JSONC document containing only visual fields. It should NOT contain `modules` or `info_plugins`.
+A theme file is a JSONC document containing only visual fields. It must not contain `modules`, `info_plugins`, `config_providers` or other non-visual keys; non-visual keys are rejected on install and ignored on merge.
 
 ```jsonc
 {
@@ -74,13 +74,13 @@ A theme file is a JSONC document containing only visual fields. It should NOT co
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `layout` | `string` or `null` | Layout style name |
-| `colors` | `object` | Per-module color mapping |
+| `layout` | `string` or `null` | Layout style name: `default`, `section`, `section-box`, `custom-x`, `right`, `pacman`, `side-block`, `tree`, `box`, `line`, `dots`, `bottom_line`, `compact`, `minimal`, `horizontal`, `bottom` |
+| `colors` | `object` | Per-module color mapping; keys may include `plugin:<name>` |
 | `palette_style` | `string` or `null` | Palette display: `squares`, `circles`, `triangles`, `lines` |
 | `show_colors` | `boolean` | Enable or disable inline ANSI color swatches |
-| `logo_path` | `string` or `null` | Path to a logo file |
+| `logo_path` | `string` or `null` | Path to a logo file (ASCII, PNG, JPEG) |
 | `logo_color` | `string` or `null` | Color for ASCII logos (name, hex, or RGB) |
-| `logo_colors` | `array` or `null` | Per-row colors for ASCII logos (`row i` uses `logo_colors[i % len]`) |
+| `logo_colors` | `array` or `null` | Per-row colors for ASCII logos (`row i` uses `logo_colors[i % len]`); takes precedence over `logo_color` |
 | `header_icons` | `array` or `null` | Pac-Man layout header icons |
 | `footer_text` | `string` or `null` | Pac-Man layout footer text |
 
@@ -110,15 +110,23 @@ xfetch theme remove nord
 # Export current visual config as a theme file
 xfetch theme export my-theme
 
+# Apply a theme to one run without editing the config
+xfetch --theme nord
+
+# Machine-readable theme list
+xfetch --json theme list
+
 # Remote registry
 xfetch theme search dark
 xfetch theme info nord
 xfetch theme install nord
+xfetch theme install nord --force
+xfetch theme update nord
 xfetch theme update --all --check
 xfetch theme list --json
 ```
 
-The registry lives at `xfetch-cli/themes`; override it with `XFETCH_THEME_INDEX`. Installed themes write a `.xfetch-meta.json` sidecar with the version and source. `theme search`, `theme info`, `theme install` and `theme update` are blocked by `--offline`. All of them accept `--json`.
+The registry lives at `https://raw.githubusercontent.com/xfetch-cli/themes/main/index.json`; override it with `XFETCH_THEME_INDEX`. Installed themes write a `.<name>.xfetch-meta.json` sidecar with the version and source, and `theme list` includes that metadata. `theme search`, `theme info`, `theme install` and `theme update` are blocked by `--offline`. All of them accept `--json`; `theme update --check` exits 1 when an update is available.
 
 ### Export Behavior
 
@@ -131,7 +139,11 @@ The exported file contains only:
 - `header_icons`
 - `footer_text`
 - `logo_path`
+- `logo_color`
+- `logo_colors`
 - `show_colors`
+
+Icons are never exported.
 
 ## Backward Compatibility
 
@@ -155,9 +167,9 @@ The theme system is fully backward compatible:
         tree-compact.jsonc
 ```
 
-## Built-in Themes
+## Official Theme Registry
 
-The official themes repository is located at `github.com/xfetch-cli/themes`, registered via `index.json` with theme files under `colors/`:
+Themes are installed from the official registry at `github.com/xfetch-cli/themes`; they are not bundled with the core binary. The registry is defined by `index.json` with theme files under `colors/`. Use `xfetch theme search`, `xfetch theme info <name>` or the `theme-manager` plugin to browse the full list. Representative themes include:
 
 | Theme | Layout | Style |
 |-------|--------|-------|
@@ -178,6 +190,8 @@ The official themes repository is located at `github.com/xfetch-cli/themes`, reg
 | `praha` | section | Section layout with a red and magenta palette, triangle swatches |
 | `tokio` | horizontal | Horizontal layout with a red, white and magenta palette |
 | `x` | section | Section layout with a cyan, magenta and white accent set |
+
+The registry index also lists many editor and terminal palettes — for example `dracula-soft`, `dracula-pro`, `one-dark`, `tokyo-night` variants, `gruvbox` variants, `catppuccin` variants, `solarized` variants, `monokai` variants, `kanagawa` variants, `rose-pine`, `everforest`, `nord-aurora`, `nord-frost`, `ayu`, `material`, `night-owl`, `synthwave-84`, `cyberpunk`, `zenburn` and `papercolor` variants.
 
 ## Implementation Details
 

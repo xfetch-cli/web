@@ -5,6 +5,15 @@ process execution, filesystem mounts, environment variables and args must be
 granted by the layer manifest. Choose wasm when the feature does not need
 unrestricted local access.
 
+The wasm runtime is not linked into the xfetch core. It ships as the optional
+official `wasm` layer; install it with `xfetch install wasm` or
+`xfetch layer install wasm` before running guests or using `xfetch wasm
+inspect/run/wit`. The layer registers itself through `guest_runtime` in its
+`xfetch-layer.json`, and the core rejects guest artifacts with an actionable
+install hint when no runtime layer is installed. See
+[the wasm layer repository](../repos/wasm.md) for its commands, provider
+protocol and prebuilt artifacts.
+
 There are two guest shapes:
 
 | Shape | Target | Request/response | Host calls |
@@ -233,6 +242,13 @@ for native layers only.
 
 ## Security notes
 
+- Install the runtime layer from a trusted source (`xfetch install wasm`); the
+  layer is a native executable that embeds wasmtime and runs with your
+  privileges, while guests themselves are deny-by-default.
+- A manifest `build` command runs on the host with your privileges and asks for
+  confirmation on a terminal (or `XFETCH_ALLOW_BUILD=1` non-interactively).
+- Downloaded guest artifacts require a SHA-256 digest; the layer verifies bytes
+  before writing, caps downloads at 64 MiB and validates the wasm header.
 - Keep `http.allow` empty unless the layer needs network access.
 - Keep `exec.allow` to the exact programs needed.
 - Mount only the directories the layer must read or write.

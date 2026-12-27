@@ -4,16 +4,19 @@ Line-by-line reveal with a growing block-gradient cursor, written in Python and
 compiled to a WebAssembly component with `componentize-py`. The last frame is
 exactly the rendered content, so chaining with other effects is seamless.
 
-- **Runtime:** WebAssembly component, world `effect`.
+- **Runtime:** WebAssembly component, world `effect`, provided by the optional `wasm` layer from `xfetch-layers/wasm`.
 - **Artifact:** `wasm-python-pulse.wasm`.
-- **Platforms:** Linux, macOS and Windows on a wasm-enabled xfetch build.
+- **Platforms:** Linux, macOS and Windows with the optional `wasm` runtime layer installed (`xfetch install wasm`).
 - **Capabilities:** none (`log` only); the host enforces the manifest deadline
   through epoch interruption.
 - **Toolchain:** `componentize-py` >= 0.25.
 
 ## Build and install
 
+WebAssembly support is not linked into the core binary. Install the optional `wasm` runtime layer first with `xfetch install wasm` (or `xfetch layer install wasm`); without it, wasm effects report an install hint. Native effects do not need it.
+
 ```bash
+xfetch install wasm
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
@@ -23,6 +26,8 @@ xfetch effects install wasm-python-pulse
 # or from a local checkout
 xfetch effects install ./effects/wasm-python-pulse
 ```
+
+Catalog installs download the prebuilt `.wasm` artifact pinned by `artifact_url` and `sha256` in the manifest; a local checkout builds through the manifest when needed. `--source` forces a build and `--prebuilt` requires a published artifact.
 
 ## Configuration
 

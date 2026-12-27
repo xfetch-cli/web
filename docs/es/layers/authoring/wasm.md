@@ -5,6 +5,15 @@ HTTP, ejecución de procesos, mounts de filesystem, variables de entorno y args
 deben concederse en el manifest de la capa. Elige wasm cuando la feature no
 necesite acceso local sin restricciones.
 
+El runtime wasm no está enlazado en el core de xfetch. Se distribuye como la
+capa oficial opcional `wasm`; instalala con `xfetch install wasm` o
+`xfetch layer install wasm` antes de ejecutar guests o usar `xfetch wasm
+inspect/run/wit`. La capa se registra mediante `guest_runtime` en su
+`xfetch-layer.json`, y el core rechaza artefactos guest con un aviso accionable
+cuando no hay capa de runtime instalada. Ver el
+[repositorio de la capa wasm](../repos/wasm.md) para comandos, protocolo de
+provider y artefactos prebuilt.
+
 Hay dos formas de guest:
 
 | Forma | Target | Petición/respuesta | Host calls |
@@ -234,6 +243,13 @@ config es solo para capas nativas.
 
 ## Notas de seguridad
 
+- Instalá la capa de runtime desde una fuente confiable (`xfetch install wasm`);
+  la capa es un ejecutable nativo que embebe wasmtime y corre con tus privilegios,
+  mientras los guests son deny-by-default.
+- Un comando `build` del manifiesto corre en el host con tus privilegios y pide
+  confirmación en terminal (o `XFETCH_ALLOW_BUILD=1` en modo no interactivo).
+- Los artefactos guest descargados exigen un digest SHA-256; la capa verifica
+  bytes antes de escribir, limita descargas a 64 MiB y valida la cabecera wasm.
 - Mantén `http.allow` vacío salvo que la capa necesite red.
 - Limita `exec.allow` a los programas exactos necesarios.
 - Monta solo los directorios que la capa deba leer o escribir.

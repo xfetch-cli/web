@@ -97,6 +97,10 @@ Response:
 
 Each frame has a `delay_ms` (how long to display the frame) and `lines` (the frame content, potentially with ANSI escape codes for colors).
 
+### Admin operations
+
+Requests may carry `operation: "apply"` (default) or `operation: "describe"`, plus an optional `admin` object. In `describe` mode a plugin returns metadata (`name`, `version`, `kind`, `description`, and optional `options`) instead of fetch output; plugins built with `xfetch-plugin-api` 0.3.2+ answer this automatically through the `read_*_request` helpers. Requests without these fields keep working unchanged.
+
 ### Error Handling
 
 Plugins must write error messages to stderr and exit with a non-zero status code on failure.
@@ -126,11 +130,13 @@ xfetch plugin install my-plugin --repo https://github.com/user/plugins.git
 
 ### Install Process
 
-1. If the plugin name is a local path, use it directly
-2. Otherwise, search locally in `./<name>/`, `./plugins/<name>/`, or `./plugins/plugins/<name>/`
-3. If not found locally, clone the plugin repository (`https://github.com/xfetch-cli/plugins.git` by default)
-4. Run `cargo build --release` in the plugin directory
-5. Copy the built binary to `~/.config/xfetch/plugins/xfetch-plugin-<name>`
+1. If the plugin name is a local path, use it directly.
+2. Otherwise, search locally in `./<name>/`, `./plugins/<name>/`, or `./plugins/plugins/<name>/` (`XFETCH_PLUGIN_DEV_DIR` adds another development directory).
+3. For a catalog name, remote installs download the published prebuilt artifact first: wasm plugins pin `artifact_url` + `sha256` in their manifest, and native plugins publish one URL and SHA-256 per target in `xfetch-artifacts.json`. A fresh machine needs neither Git nor a Rust toolchain.
+4. If no artifact is published for the platform, or when `--source` is passed, clone the plugin repository (`https://github.com/xfetch-cli/plugins.git` by default), build with `cargo build --release`, and copy the built binary to `~/.config/xfetch/plugins/xfetch-plugin-<name>`.
+5. Use `--prebuilt` to require a published artifact (failing instead of falling back to a build), `--sha256 <64-hex-digest>` to pin a direct/remote wasm artifact from an independent channel, `--all` to install every catalog entry (continuing after individual failures and printing a summary), and `--force` to reinstall existing entries.
+
+Custom repositories without published artifacts keep the source-build flow. The catalog (`index.json`) can be overridden with `XFETCH_PLUGIN_INDEX`, and `--offline` blocks catalog and remote installs. The unified form `xfetch addon plugin <action>` accepts the same actions.
 
 ### Plugin Management
 
@@ -148,15 +154,17 @@ Every install writes an `.install.json` receipt beside the plugin with the insta
 
 ```bash
 xfetch plugin update --all --check   # report available updates
-xfetch plugin update <name>          # rebuild from the recorded source
+xfetch plugin update <name>          # update using the recorded method
+xfetch plugin update --source <name> # rebuild from the recorded source
 xfetch plugin rollback <name>        # restore the previous artifact
-xfetch plugin install --all --force  # install/rebuild every catalog entry
+xfetch plugin install --all --force  # install every catalog entry, reinstalling existing ones
 xfetch plugin info <name>            # capabilities, limits and config snippet
 xfetch plugin search banner          # search the remote catalog
+xfetch plugin available              # list the full catalog
 xfetch plugin list --verbose         # installed addons with details
 ```
 
-Catalogs may declare optional `repo`, `ref`, `sdk_version` and `min_xfetch_version` fields. Every action accepts `--json` with `schema_version: 1`.
+Updates prefer the published prebuilt artifact and keep the previous binary as `.bak` for rollback; `--prebuilt` requires an artifact and `--source` rebuilds from the recorded source. Catalogs may declare optional `repo`, `ref`, `sdk_version` and `min_xfetch_version` fields. Every action accepts `--json` with `schema_version: 1`.
 
 ## Official Plugins
 
@@ -193,10 +201,16 @@ sandbox with capabilities declared in their manifest:
 | `wasm-pacman` | Go | Repository and AUR package counts through allowlisted `pacman` |
 | `wasm-proc` | C | Load average, uptime and memory from a read-only `/proc` |
 
+WebAssembly support is not linked into the core binary: it lives in the
+optional `wasm` layer from `xfetch-layers/wasm`. Install it once with
+`xfetch install wasm` (or `xfetch layer install wasm`) before installing or
+running `.wasm` addons; without the layer, wasm plugins report an install hint.
+Native plugins are unaffected and do not need the layer.
+
 Wasm guests reuse the same JSON protocol and support host calls (HTTP,
-processes, files, environment) plus per-guest limits. See the WebAssembly
-guests reference in the xfetch repository (`docs/WASM.md`) for the manifest
-schema and the `xfetch wasm` tooling.
+processes, files, environment) plus per-guest limits. See [WebAssembly
+guests](wasm.md) for the guest shapes, manifests and the `xfetch wasm`
+tooling, which is available after installing the layer.
 
 ### Command Addons
 
@@ -231,7 +245,7 @@ edition = "2024"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-xfetch-plugin-api = { git = "https://github.com/xfetch-cli/api", package = "xfetch-plugin-api" }
+xfetch-plugin-api = "0.3"
 ```
 
 ```rust

@@ -251,7 +251,7 @@ Die Hauptkonfiguration aktiviert die Roulette:
 
 ### WebAssembly-Gast-Presets
 
-Das [configs-Repository](https://github.com/xfetch-cli/configs) enthaelt `plugins/wasm-guests/` mit zwei Presets, die die wasm-Plugins und -Effekte kombinieren:
+Das [configs-Repository](https://github.com/xfetch-cli/configs) enthält `plugins/wasm-guests/` mit zwei Presets, die die wasm-Plugins und -Effekte kombinieren. Installiere zuerst den optionalen WebAssembly-Runtime-Layer mit `xfetch install wasm` (oder `xfetch layer install wasm`); ohne ihn melden Wasm-Addons einen Install-Hinweis.
 
 ```bash
 xfetch --config plugins/wasm-guests/presets/wasm_showcase.jsonc

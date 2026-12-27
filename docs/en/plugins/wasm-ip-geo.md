@@ -9,11 +9,16 @@ Public IP, location, network and timezone via ipapi.co, built as a Python compon
 
 ## Installation
 
+WebAssembly support is provided by the optional `wasm` runtime layer: install it with `xfetch install wasm` (or `xfetch layer install wasm`) before using this plugin. The core binary does not link the wasm runtime; without the layer, wasm plugins report an install hint. Native plugins do not need it.
+
 ```bash
+xfetch install wasm
+xfetch plugin install wasm-ip-geo
+# or from a local checkout
 xfetch plugin install ./plugins/wasm-ip-geo
 ```
 
-The installer builds the guest through its manifest when needed.
+Catalog installs download the prebuilt `.wasm` artifact pinned by `artifact_url` and `sha256` in the plugin manifest. A local checkout builds through the manifest when needed; `--source` forces a build and `--prebuilt` requires a published artifact.
 
 ## Configuration
 

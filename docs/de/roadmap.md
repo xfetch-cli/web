@@ -27,7 +27,7 @@
 ## Phase 2 · Visuelle Anpassung und Layouts
 
 - [x] Benutzerdefinierte ASCII-Kunst aus Textdateien
-- [x] Bild-/SVG-Logo-Unterstutzung uber viuer
+- [x] Bild-Logo-Unterstützung (PNG/JPEG)
 - [x] ANSI-Farbcodes in ASCII-Logos
 - [x] Symbolanpassung pro Modul (Nerd Fonts)
 - [x] Farbanpassung pro Modul
@@ -45,7 +45,7 @@
 - [x] Schnellinstallationsskript fur Linux/macOS
 - [x] PowerShell-Installationsskript fur Windows
 - [x] 20+ Beispielkonfigurationen
-- [x] Beispiel-Logos (Text und SVG)
+- [x] Beispiel-Logos (Text)
 - [x] Deinstallationsskripte
 - [x] Layout-Dokumentation
 
@@ -100,6 +100,8 @@
 - [x] Binar-Releases fur Linux x86_64
 - [x] Binar-Releases fur macOS (Intel & ARM)
 - [x] Binar-Releases fur Windows
+- [x] Windows-Pakete im winget veröffentlichen
+- [x] Windows-Self-Update für winget-, cargo- und Prebuilt-Installationen
 - [x] AUR-Paket fur Arch Linux
 - [x] Homebrew-Tap fur macOS
 - [x] PyPI- oder Cargo-Registry fur den Vertrieb
@@ -125,6 +127,7 @@
 - [x] Code-Formatter (rustfmt) einrichten
 - [x] Plattformspezifische Tests fur jedes Betriebssystem
 - [x] Plattformubergreifende Testsuite
+- [x] Updater-Tests in Windows-CI ausführen
 - [x] Codeabdeckungsbericht einrichten
 
 ## Phase 12 · Erweiterte Funktionen
@@ -142,12 +145,12 @@
 ## Phase 13 · Dokumentation und Marketing
 
 - [x] Umfassendes Benutzerhandbuch
-- [ ] Video-Tutorials erstellen
+- [/] Video-Tutorials erstellen
 - [x] Projektwebsite mit Showcase einrichten
 - [x] Entwicklerdokumentation erstellen
-- [ ] Blogbeitrage uber Funktionen veroffentlichen
-- [/] Vergleichsleitfaden mit ahnlichen Tools erstellen
-- [ ] Discord/Slack-Community-Kanal einrichten
+- [/] Blogbeiträge über Funktionen veröffentlichen
+- [/] Vergleichsleitfaden mit ähnlichen Tools erstellen
+- [/] Discord/Slack-Community-Kanal einrichten
 - [x] Beitragsprogramm erstellen
 
 ## Phase 14 · CLI, Automatisierung und Addon-Lebenszyklus

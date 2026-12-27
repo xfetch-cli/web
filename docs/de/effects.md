@@ -32,19 +32,25 @@ xfetch effects list
 xfetch effects remove glitch
 ```
 
-Effekte werden mit `cargo build --release` gebaut und nach `~/.config/xfetch/effects/xfetch-effect-<name>` installiert (bzw. `%APPDATA%\xfetch\effects\` unter Windows). Das Standard-Repository ist `https://github.com/xfetch-cli/effects.git`, überschreibbar mit der Umgebungsvariable `XFETCH_EFFECT_REPO`.
+Installierte Effekte liegen in `~/.config/xfetch/effects/` (bzw. `%APPDATA%\xfetch\effects\` unter Windows). Das Standard-Repository ist `https://github.com/xfetch-cli/effects.git`, überschreibbar mit `XFETCH_EFFECT_REPO`; der Katalog (`index.json`) lässt sich mit `XFETCH_EFFECT_INDEX` überschreiben. Remote-Installationen per Name laden zuerst das veröffentlichte Prebuilt-Artefakt herunter — Wasm-Effekte pinnen `artifact_url` + `sha256` in ihrem Manifest; native Effekte veröffentlichen URLs und SHA-256-Digests pro Target in `xfetch-artifacts.json` — daher ist keine Rust-Toolchain nötig. Gibt es kein Artefakt für die Plattform oder wird `--source` verwendet, klont xfetch das Repository und baut mit `cargo build --release`. `--prebuilt` verlangt ein veröffentlichtes Artefakt und `--sha256 <64-hex-digest>` pinnt ein direktes oder entferntes Wasm-Artefakt aus einer unabhängigen Quelle.
+
+```bash
+xfetch effects install --all          # läuft nach Einzelfehlern weiter und gibt eine Zusammenfassung aus
+```
 
 ### Addon-Lebenszyklus
 
-Installationen schreiben ein `.install.json`-Receipt mit Version, Quelle, Repository, Pfad, SDK-Version und SHA-256 des Artefakts.
+Installationen schreiben ein `.install.json`-Receipt mit Version, Quelle, Repository, Pfad, SDK-Version und SHA-256 des Artefakts und bewahren das vorherige Artefakt als `.bak` für Rollback auf. Updates bevorzugen das Prebuilt-Artefakt; `--prebuilt` verlangt ein Artefakt und `--source` baut aus der aufgezeichneten Quelle neu. `--offline` blockiert Katalog- und Remote-Installationen, und die vereinheitlichte Form `xfetch addon effect <action>` akzeptiert dieselben Aktionen.
 
 ```bash
 xfetch effects update --all --check
 xfetch effects update <name>
+xfetch effects update --source <name>
 xfetch effects rollback <name>
 xfetch effects install --all --force
 xfetch effects info <name>
 xfetch effects search <query>
+xfetch effects available
 xfetch effects list --verbose
 ```
 
@@ -92,7 +98,7 @@ Mehrere Effekte spielen nacheinander:
 | `duration_ms` | `number` oder `null` | Gesamtdauer der Animation in Millisekunden |
 | `fps` | `number` oder `null` | Bilder pro Sekunde |
 | `args` | `object` oder `null` | Freie effektspezifische Argumente |
-| `timeout_secs` | `number` oder `null` | Sicherheitsnetz in Sekunden: Der Kern beendet den Effektprozess, wenn er länger läuft |
+| `timeout_secs` | `number` oder `null` | Sicherheitsnetz in Sekunden: Der Kern beendet den Effektprozess, wenn er länger läuft. Ohne Angabe gilt der 30-s-Standard; `0` deaktiviert das Limit |
 
 ## JSON-Drahtprotokoll
 
@@ -138,6 +144,8 @@ Das Feld `lines` enthält die gerenderten Inhaltszeilen (Icon + Wert pro Zeile),
 
 Jeder Frame hat ein `delay_ms` (wie lange er angezeigt wird) und `lines` (den Frame-Inhalt). Die Antwort muss nicht leer sein, und der letzte Frame sollte den ursprünglichen endgültigen Inhalt erreichen — der Kern stabilisiert sich nach dem Abspielen exakt auf den finalen Inhalt.
 
+Admin-`describe`-Anfragen werden automatisch von `xfetch-effect-api` 0.3.2+ über `read_effect_request()` beantwortet und liefern Metadaten (`name`, `version`, `kind`, `description`, optional `options`) statt Frames.
+
 ### Fehlerbehandlung
 
 Effekte müssen Fehler auf stderr schreiben und mit einem Nicht-Null-Statuscode enden. xfetch überspringt den Effekt und rendert die normale Ausgabe, wenn ein Fehler auftritt.
@@ -150,6 +158,8 @@ Effekte müssen Fehler auf stderr schreiben und mit einem Nicht-Null-Statuscode 
 | [glitch](effects/glitch) | Ruckartiges verschlüsseltes Flackern mit Korruptionsausbrüchen, horizontalen Streifen und fallengelassenen Zeilen. Standard: `duration_ms` 800, `fps` 30. Erhält ANSI-Escape-Sequenzen intakt. |
 
 ### WebAssembly-Effekte
+
+WebAssembly-Unterstützung ist nicht in das Kern-Binary gelinkt: Sie lebt in der optionalen `wasm`-Schicht aus `xfetch-layers/wasm`. Installiere sie einmal mit `xfetch install wasm` (oder `xfetch layer install wasm`), bevor du Wasm-Effekte installierst oder ausführst; ohne die Schicht melden Wasm-Effekte einen Installationshinweis. Native Effekte sind nicht betroffen und brauchen sie nicht.
 
 [wasm-matrix](effects/wasm-matrix) (Rust) und
 [wasm-python-pulse](effects/wasm-python-pulse) (Python-Komponente) sind
@@ -176,7 +186,7 @@ edition = "2024"
 
 [dependencies]
 serde_json = "1"
-xfetch-effect-api = { git = "https://github.com/xfetch-cli/api", package = "xfetch-effect-api" }
+xfetch-effect-api = "0.3"
 ```
 
 ```rust

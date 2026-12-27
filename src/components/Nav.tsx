@@ -6,6 +6,7 @@ const links = [
   { href: "#features", label: "Features" },
   { href: "#terminal", label: "Demo" },
   { href: "#install", label: "Install" },
+  { href: "#benchmarks", label: "Benchmarks" },
   { href: "#layouts", label: "Layouts" },
   { href: "#config", label: "Configure" },
   { href: "#plugins", label: "Plugins" },
